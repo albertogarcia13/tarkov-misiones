@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Misiones con mapa (v3)</title>
+<link rel="icon" href="data:,">
+<style>
+:root {
+  color-scheme: dark;
+  --fondo: #14171a; --panel: #1c2024; --alto: #262b30; --linea: #343b42;
+  --texto: #e4e6e3; --suave: #9ca5a8; --acento: #d9b65d; --sobre-acento: #1b1608;
+  --hecha: #82b48c; --aviso: #e39a72;
+  --titulo: Bahnschrift, "DIN Alternate", "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--fondo); color: var(--texto); font: 15px/1.5 "Segoe UI", system-ui, sans-serif; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+a { color: var(--acento); }
+h1, h2, h3 { font-family: var(--titulo); margin: 0; font-weight: 600; text-wrap: balance; }
+[hidden] { display: none !important; }
+
+header { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; padding: 14px 24px; border-bottom: 1px solid var(--linea); }
+h1 { font-size: 20px; }
+.grupo { display: flex; background: var(--panel); border-radius: 6px; padding: 3px; }
+.grupo button { border: 0; background: none; padding: 5px 13px; border-radius: 4px; color: var(--suave); }
+.grupo button:hover { color: var(--texto); }
+.grupo button[aria-pressed=true] { background: var(--alto); color: var(--texto); }
+.filtros { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin-left: auto; }
+.filtros label { display: flex; gap: 7px; align-items: center; color: var(--suave); }
+select, input[type=search], input[type=date] { background: var(--panel); border: 1px solid var(--linea); border-radius: 5px; padding: 5px 9px; }
+input[type=checkbox] { accent-color: var(--acento); width: 16px; height: 16px; margin: 0; flex: none; }
+
+#estado { padding: 9px 24px; color: var(--suave); font-size: 14px; border-bottom: 1px solid var(--linea); display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: center; }
+#estado.mal { color: var(--aviso); }
+.enlace { border: 0; background: none; padding: 0; color: var(--acento); text-decoration: underline; text-underline-offset: 3px; }
+
+main { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 32px; padding: 24px; max-width: 1320px; }
+nav button { display: grid; grid-template-columns: 1fr auto; align-items: center; width: 100%; text-align: left; border: 0; background: none; padding: 8px 12px; border-radius: 6px; font-family: var(--titulo); font-size: 17px; }
+nav button b { font-size: 19px; font-variant-numeric: tabular-nums; font-weight: 600; }
+nav button i { grid-column: 1 / -1; height: 3px; background: var(--acento); border-radius: 2px; margin-top: 4px; opacity: .55; }
+nav button:hover { background: var(--panel); }
+nav button[aria-current=true] { background: var(--alto); }
+nav button[aria-current=true] i { opacity: 1; }
+nav hr { border: 0; border-top: 1px solid var(--linea); margin: 12px; }
+nav p { color: var(--suave); font-size: 13px; margin: 10px 12px; }
+
+.cab { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin-bottom: 16px; }
+.cab h2 { font-size: 30px; line-height: 1.15; }
+.cab p { margin: 0; color: var(--suave); }
+.mision { background: var(--panel); border-radius: 8px; padding: 14px 18px; margin-bottom: 10px; }
+.mision > div:first-child { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
+.mision h3 { font-size: 18px; }
+.trader, .nota { color: var(--suave); font-size: 14px; }
+.acciones { margin-left: auto; display: flex; gap: 6px; }
+.acciones button { border: 1px solid var(--linea); background: none; border-radius: 5px; padding: 2px 10px; font-size: 13px; color: var(--suave); white-space: nowrap; }
+.acciones button:hover { color: var(--texto); border-color: var(--suave); }
+.acciones button[aria-pressed=true] { background: var(--acento); border-color: var(--acento); color: var(--sobre-acento); }
+.acciones button[data-st=none][aria-pressed=true] { background: var(--alto); border-color: var(--linea); color: var(--texto); }
+.mapas { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.mapas button { border: 0; background: var(--alto); border-radius: 4px; padding: 2px 10px; font-size: 14px; }
+.mapas button:hover { background: var(--linea); }
+.mision ul { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+.mision li label { display: flex; gap: 10px; align-items: flex-start; }
+.mision li input { margin-top: 4px; }
+.mision li.ok span { color: var(--suave); text-decoration: line-through; }
+.mision li small { color: var(--suave); font-size: 13px; }
+.vacio { color: var(--suave); max-width: 60ch; }
+
+.cadena { list-style: none; margin: 0; padding: 0; }
+.cadena .cadena { margin-left: 26px; border-left: 1px solid var(--linea); padding-left: 14px; }
+.fila { display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: baseline; padding: 5px 8px; border-radius: 5px; }
+.fila:hover { background: var(--panel); }
+.fila strong { font-weight: 600; }
+.fila .st { font-size: 13px; min-width: 88px; color: var(--suave); }
+.fila.active .st { color: var(--acento); }
+.fila.done .st { color: var(--hecha); }
+.fila.done strong, .fila.bloq strong { font-weight: 400; color: var(--suave); }
+.barra { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin-bottom: 18px; }
+.barra input[type=search] { width: min(320px, 100%); }
+.barra label { display: flex; gap: 7px; align-items: center; color: var(--suave); }
+
+dialog { background: var(--panel); color: inherit; border: 1px solid var(--linea); border-radius: 10px; max-width: 460px; padding: 22px 24px; }
+dialog::backdrop { background: rgb(0 0 0 / .6); }
+dialog h2 { font-size: 21px; }
+dialog .pie { display: flex; gap: 10px; margin-top: 18px; }
+dialog .pie button { border: 1px solid var(--linea); background: none; border-radius: 5px; padding: 6px 14px; }
+dialog .pie button.si { background: var(--acento); border-color: var(--acento); color: var(--sobre-acento); }
+.items { list-style: none; margin: 0; padding: 0; }
+.item { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 4px 16px; align-items: start; background: var(--panel); border-radius: 8px; padding: 12px 16px; margin-bottom: 8px; }
+.item img { width: 52px; height: 52px; object-fit: contain; background: var(--alto); border-radius: 5px; }
+.item h3 { font-size: 17px; overflow-wrap: anywhere; }
+.item h3 small { font: 600 12px "Segoe UI", sans-serif; background: var(--acento); color: var(--sobre-acento); border-radius: 3px; padding: 1px 6px; margin-left: 6px; vertical-align: 2px; }
+.item ul { list-style: none; margin: 4px 0 0; padding: 0; font-size: 14px; }
+.item details { font-size: 14px; color: var(--suave); }
+.item summary { cursor: pointer; }
+.cuenta { display: grid; justify-items: end; gap: 4px; }
+.cuenta > div { display: flex; align-items: center; gap: 8px; }
+.cuenta button { width: 34px; height: 34px; border: 1px solid var(--linea); background: none; border-radius: 5px; font-size: 19px; line-height: 1; }
+.cuenta button:hover:not(:disabled) { background: var(--alto); }
+.cuenta button:disabled { opacity: .35; cursor: default; }
+.cuenta output { font: 600 19px var(--titulo); font-variant-numeric: tabular-nums; min-width: 62px; text-align: center; }
+.item.listo .cuenta output { color: var(--hecha); }
+.grupo-items { margin: 26px 0 10px; font-size: 21px; }
+.grupo-items:first-child { margin-top: 0; }
+@media (max-width: 560px) { .item { grid-template-columns: 40px minmax(0, 1fr); } .item img { width: 40px; height: 40px; } .cuenta { grid-column: 1 / -1; } }
+.plano { position: relative; height: clamp(340px, 64vh, 820px); background: #0e1113; border-radius: 8px; overflow: hidden; touch-action: none; cursor: grab; }
+.plano.moviendo { cursor: grabbing; }
+.lienzo { position: absolute; }
+.lienzo img { position: absolute; user-select: none; -webkit-user-drag: none; }
+.pin { position: absolute; transform: translate(-50%, -50%); min-width: 26px; height: 26px; padding: 0 5px; border-radius: 13px; border: 2px solid #14171a; background: var(--acento); color: var(--sobre-acento); font: 600 14px/1 var(--titulo); z-index: 2; }
+.pin:hover { z-index: 4; background: #f0d488; }
+.pin.posible { background: #14171a; color: var(--acento); border: 2px dashed var(--acento); }
+.pin.otro { opacity: .3; z-index: 1; }
+.pin.sel { z-index: 5; background: #fff; color: #14171a; }
+.mandos { position: absolute; z-index: 6; display: flex; flex-wrap: wrap; gap: 6px; }
+.mandos button { background: var(--panel); border: 1px solid var(--linea); border-radius: 5px; padding: 4px 11px; }
+.mandos button:hover { background: var(--alto); }
+.mandos button[aria-pressed=true] { background: var(--acento); color: var(--sobre-acento); border-color: var(--acento); }
+.plantas { left: 10px; top: 10px; right: 120px; }
+.zoom { right: 10px; top: 10px; }
+.pie-plano { margin: 6px 0 18px; }
+.punto { background: var(--alto); border-radius: 8px; padding: 14px 18px; margin: 10px 0; }
+.punto > div:first-child { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+.punto .cerrar { margin-left: auto; }
+.punto > label { display: flex; gap: 10px; align-items: flex-start; margin-top: 8px; }
+.punto > label input { margin-top: 4px; }
+.num { background: var(--acento); color: var(--sobre-acento); border: 0; border-radius: 13px; min-width: 26px; height: 26px; padding: 0 6px; font: 600 14px/1 var(--titulo); }
+.guia { margin-top: 12px; }
+.guia p { margin: 0 0 8px; max-width: 75ch; }
+.fotos { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+.fotos button { border: 0; background: none; padding: 0; text-align: left; font-size: 13px; color: var(--suave); }
+.fotos img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 5px; background: var(--fondo); margin-bottom: 4px; }
+#foto { max-width: 96vw; padding: 12px; }
+#foto img { display: block; max-width: 100%; max-height: 82vh; margin: 0 auto 10px; }
+#foto div { display: flex; gap: 16px; align-items: center; justify-content: space-between; }
+@media (max-width: 800px) {
+  main { grid-template-columns: minmax(0, 1fr); padding: 16px; gap: 20px; }
+  header, #estado { padding-inline: 16px; }
+  .filtros, .acciones { margin-left: 0; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Misiones con mapa <span class="nota">v3</span></h1>
+  <div class="grupo" id="modos" role="group" aria-label="Modo de juego"></div>
+  <div class="grupo" id="vistas" role="group" aria-label="Vista">
+    <button data-vista="mapas">Mapas</button><button data-vista="lineas">Quest lines</button><button data-vista="items">Items</button>
+  </div>
+  <div class="filtros">
+    <label>Trader <select id="trader"></select></label>
+    <label><input type="checkbox" id="kappa"> Solo Kappa</label>
+  </div>
+</header>
+<div id="estado" role="status">Leyendo tus logs…</div>
+<main id="main"></main>
+<dialog id="dlg">
+  <h2>¿Desde cuándo cuento?</h2>
+  <p>Detecto los reinicios cuando vuelves a empezar misiones que ya tenías hechas. Si me equivoco, pon aquí el día en que empezaste de cero.</p>
+  <input type="date" id="fecha" aria-label="Fecha de inicio">
+  <div class="pie"><button class="si" id="fSi">Contar desde ese día</button><button id="fAuto">Automático</button><button id="fNo">Cancelar</button></div>
+</dialog>
+<dialog id="foto"><img alt="" referrerpolicy="no-referrer"><div><span></span><button class="enlace" id="cerrarFoto">Cerrar</button></div></dialog>
+<script src="logica.js"></script>
+<script src="mapas.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const MODOS = { PvpSeason: 'PvP temporada', Pve: 'PvE', Regular: 'PvP' };
+const ESPECIAL = {
+  '*todas': ['Todas las activas', 'Cada misión con los mapas donde se hace de verdad.'],
+  '*cualquiera': ['Cualquier mapa', 'Estas sí se pueden hacer en cualquier sitio.'],
+  '*objetos': ['Objetos', 'Encontrar, entregar o vender. No piden un mapa concreto.'],
+  '*sinraid': ['Sin raid', 'Montar armas, habilidades, nivel de trader, Arena y similares.'],
+  '*sindatos': ['Mapa sin confirmar', 'tarkov.dev no dice dónde se hacen. Míralas en la wiki.'],
+};
+const leerPref = () => { try { return JSON.parse(localStorage.tarkov || '{}'); } catch { return {}; } };
+const ui = { modo: '', vista: 'mapas', sel: '', trader: '', kappa: false, grupo: 'ya', soloFir: false, verHechas: false, busca: '', ...leerPref(), busca: '' };
+let rev = '', eventos = {}, corr = {}, juego = null, est = null, filasItems = [], info = {}, sesiones = 0;
+const cacheJuego = {};
+
+const pedir = async (u, o) => {
+  const r = await fetch(u, o), j = await r.json();
+  if (!r.ok) throw new Error(j.error || 'Error ' + r.status);
+  return j;
+};
+const guardarPref = () => { const { busca, ...p } = ui; localStorage.tarkov = JSON.stringify(p); };
+const fecha = ms => new Date(ms).toLocaleDateString('es', { day: 'numeric', month: 'long', year: 'numeric' });
+
+async function cargarJuego(modo) {
+  const api = API_MODO[modo];
+  if (cacheJuego[api]) return cacheJuego[api];
+  const [t, te, en, me, tr, it, ie] = await Promise.all(['tasks', 'tasks_es', 'tasks_en', 'maps_es', 'traders_es', 'items_es', 'items_en'].map(n => pedir(`/api/datos/${api}/${n}`)));
+  const tareas = t.data.tasks, tx = te.data;
+  const nombreMapa = id => (me.data[id + ' Name'] || '').replace(' Nocturna', '');
+  const g = {
+    tareas, nombreMapa,
+    texto: k => tx[k] || k,
+    trader: id => tr.data[id + ' Nickname'] || 'Otro',
+    item: id => it.data[id + ' Name'] || it.data[id + ' ShortName'] || '',
+    itemEn: id => ie.data[id + ' Name'] || it.data[id + ' Name'] || 'Objeto desconocido',
+    buscarItems: b => Object.keys(ie.data).filter(k => k.endsWith(' Name') && plano(ie.data[k] + ' ' + (it.data[k] || '')).includes(b)).map(k => ie.data[k]).slice(0, 5),
+  };
+  g.mapas = [...new Set(Object.values(tareas).flatMap(q => [q.map, ...q.objectives.flatMap(o => [...(o.maps || []), ...(o.zones || []).map(z => z && z.map)])])
+    .filter(Boolean).map(m => nombreMapa(m.id || m)).filter(Boolean))].sort();
+  for (const q of Object.values(tareas)) {
+    q.nombreEs = g.texto(q.name);
+    q.nombre = en.data[q.name] || q.nombreEs;
+    q.traderNombre = g.trader(q.trader);
+    q.objs = q.objectives.map(o => {
+      let d = g.texto(o.description);
+      const ids = (o.items || (o.item ? [o.item] : [])).map(i => i.id || i);
+      if (OBJETOS.has(o.type) && ids.length) {
+        const n = [...new Set(ids.map(g.item).filter(Boolean))].filter(x => !d.includes(x));
+        if (n.length && ids.length <= 3) d += ': ' + n.join(' o ');
+      }
+      const extra = [];
+      if (o.count > 1) extra.push('×' + o.count);
+      if (o.foundInRaid) extra.push('encontrado en raid');
+      if (o.optional) extra.push('opcional');
+      return { id: o.id, type: o.type, items: ids.join(), d, extra: extra.join(', '), puntos: puntosDe(o, nombreMapa), ...ubicar(o, q, nombreMapa, g.mapas, d) };
+    });
+    // "Entrega X" sobra si ya está "Encuentra X"
+    const busca = new Set(q.objs.filter(o => o.type === 'findItem').map(o => o.items));
+    q.objs = q.objs.filter(o => !(o.type === 'giveItem' && busca.has(o.items)));
+  }
+  return cacheJuego[api] = g;
+}
+
+const hecho = o => est.objHechos.has(o.id);
+const pasaFiltro = q => (!ui.trader || q.trader === ui.trader) && (!ui.kappa || q.kappaRequired);
+const activas = () => Object.keys(est.est).filter(id => est.est[id].st === 'active').map(id => juego.tareas[id]).filter(pasaFiltro)
+  .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+
+// En qué apartados sale una misión, según lo que le queda por hacer
+function destinos(q) {
+  const s = new Set();
+  for (const o of q.objs) {
+    if (hecho(o) || o.cat === 'entrega') continue;
+    if (o.cat === 'mapa') o.mapas.forEach(m => s.add(m)); else s.add('*' + o.cat);
+  }
+  if (!s.size) s.add('*sinraid');
+  return s;
+}
+const enDestino = (o, d) => d === '*todas' || o.cat === 'entrega' || (o.cat === 'mapa' ? o.mapas.includes(d) : '*' + o.cat === d);
+
+const BOTONES = [['active', 'Activa'], ['done', 'Hecha'], ['none', 'No la tengo']];
+function acciones(q) {
+  const e = est.est[q.id], st = e ? e.st : 'none';
+  const auto = e && e.via === 'mano' ? `<button data-st="auto" data-q="${esc(q.id)}" title="Quitar tu corrección y volver a lo que dicen los logs">Deshacer</button>` : '';
+  return `<div class="acciones" role="group" aria-label="Corregir ${esc(q.nombre)}">${BOTONES.map(([v, t]) =>
+    `<button data-st="${v}" data-q="${esc(q.id)}" aria-pressed="${st === v}">${t}</button>`).join('')}${auto}</div>`;
+}
+const wiki = q => /^https:\/\//.test(q.wikiLink || '') ? `<a class="nota" href="${esc(q.wikiLink)}" target="_blank" rel="noopener">Wiki</a>` : '';
+const mano = q => est.est[q.id]?.via === 'mano' ? '<span class="nota">corregida a mano</span>' : '';
+
+function tarjeta(q, d, num) {
+  const dest = [...destinos(q)];
+  const aqui = q.objs.filter(o => enDestino(o, d));
+  const otros = q.objs.length - aqui.length;
+  const fichas = dest.filter(x => x !== d).map(x => `<button data-sel="${esc(x)}">${esc(ESPECIAL[x] ? ESPECIAL[x][0] : x)}</button>`).join('');
+  return `<article class="mision"><div>${num ? `<button class="num" data-foco="${esc(q.id)}" aria-label="Ver en el mapa ${esc(q.nombre)}">${num}</button>` : ""}<h3>${esc(q.nombre)}</h3><span class="trader">${esc(q.traderNombre)}</span>${wiki(q)}${mano(q)}${acciones(q)}</div>
+    ${fichas ? `<div class="mapas">${d === '*todas' ? '' : '<span class="nota">También en</span>'}${fichas}</div>` : ''}
+    <ul>${aqui.map(o => `<li class="${hecho(o) ? 'ok' : ''}"><label><input type="checkbox" data-o="${esc(o.id)}" ${hecho(o) ? 'checked' : ''}><span>${esc(o.d)}${o.extra ? ` <small>(${esc(o.extra)})</small>` : ''}</span></label></li>`).join('')}</ul>
+    ${otros && d !== '*todas' ? `<p class="nota" style="margin:8px 0 0">${otros} objetivo${otros > 1 ? 's' : ''} más en otros apartados</p>` : ''}
+    ${botonGuia(q)}</article>`;
+}
+
+function verMapas() {
+  const act = activas(), cuenta = {};
+  for (const q of act) for (const d of destinos(q)) (cuenta[d] ||= []).push(q);
+  const mapas = juego.mapas.filter(m => cuenta[m]).sort((a, b) => cuenta[b].length - cuenta[a].length || a.localeCompare(b));
+  const vacios = juego.mapas.filter(m => !cuenta[m]);
+  if (ui.sel !== '*todas' && !cuenta[ui.sel] && !vacios.includes(ui.sel)) ui.sel = mapas[0] || '*todas';
+  const max = Math.max(1, ...mapas.map(m => cuenta[m].length));
+  const boton = (k, t, n, barra) => `<button data-sel="${esc(k)}" aria-current="${ui.sel === k}">${esc(t)}<b>${n}</b>${barra ? `<i style="width:${n / max * 100}%"></i>` : ''}</button>`;
+  const esp = Object.keys(ESPECIAL).filter(k => cuenta[k]);
+  const lista = ui.sel === '*todas' ? act : cuenta[ui.sel] || [];
+  const [tit, sub] = ESPECIAL[ui.sel] || [ui.sel, `${lista.length} ${lista.length === 1 ? 'misión' : 'misiones'} para hacer aquí`];
+  numerar(ui.sel, lista);
+  const raras = Object.keys(est.raras).length;
+  const libres = !ESPECIAL[ui.sel] && cuenta['*cualquiera'];
+  return `<nav aria-label="Mapas">${boton('*todas', 'Todas las activas', act.length)}<hr>${mapas.map(m => boton(m, m, cuenta[m].length, true)).join('')}
+      ${esp.length ? '<hr>' + esp.map(k => boton(k, ESPECIAL[k][0], cuenta[k].length)).join('') : ''}
+      ${vacios.length ? `<p>Sin misiones: ${vacios.map(esc).join(', ')}</p>` : ''}</nav>
+    <section><div class="cab"><h2>${esc(tit)}</h2><p>${esc(sub)}</p>
+      ${libres ? `<button class="enlace" data-sel="*cualquiera">y ${libres.length} más de cualquier mapa</button>` : ''}</div>
+      ${hayPlano(ui.sel) ? '<div id="hueco"></div>' : ''}
+      ${lista.map(q => tarjeta(q, ui.sel, numeros[q.id])).join('') || `<p class="vacio">No tienes misiones activas aquí${ui.trader || ui.kappa ? ' con estos filtros' : ''}. Si falta alguna, búscala en Quest lines y márcala como activa.</p>`}
+      <p><button class="enlace" data-falta>Falta una misión</button></p>
+      ${ui.sel === '*todas' && raras ? `<p class="nota">Además has empezado ${raras} que tarkov.dev no reconoce. Suelen ser diarias o de evento y no puedo decirte su mapa.</p>` : ''}
+    </section>`;
+}
+
+function requisitos(q) {
+  return (q.taskRequirements || []).filter(r => {
+    if (!juego.tareas[r.task]) return false;
+    const st = est.est[r.task]?.st;
+    return !((r.status.includes('complete') && st === 'done') || (r.status.includes('active') && (st === 'active' || st === 'done')) || (r.status.includes('failed') && st === 'failed'));
+  });
+}
+const ETIQUETA = { active: 'Activa', done: 'Hecha', failed: 'Fallada', libre: 'Sin empezar', bloq: 'Bloqueada' };
+function situacion(q) {
+  const st = est.est[q.id]?.st;
+  return st && st !== 'none' ? st : requisitos(q).length ? 'bloq' : 'libre';
+}
+function fila(q, conTrader) {
+  const s = situacion(q);
+  const falta = s === 'bloq' ? 'Falta: ' + requisitos(q).map(r => juego.tareas[r.task].nombre).join(', ') : s === 'libre' && q.minPlayerLevel > 1 ? 'Nivel ' + q.minPlayerLevel : '';
+  const mapas = s === 'done' ? '' : [...new Set(q.objs.flatMap(o => o.mapas))].join(', ');
+  return `<div class="fila ${s}"><span class="st">${ETIQUETA[s]}</span><strong>${esc(q.nombre)}</strong>
+    ${conTrader ? `<span class="nota">${esc(q.traderNombre)}</span>` : ''}${q.factionName && q.factionName !== 'Any' ? `<span class="nota">${esc(q.factionName)}</span>` : ''}
+    ${mapas ? `<span class="nota">${esc(mapas)}</span>` : ''}${falta ? `<span class="nota">${esc(falta)}</span>` : ''}${mano(q)}${wiki(q)}${acciones(q)}</div>`;
+}
+
+// Cada misión cuelga de su último requisito del mismo trader; las cadenas rectas no se indentan
+function arbol(lista) {
+  const dentro = new Set(lista.map(q => q.id)), hijos = {}, raices = [];
+  const nivel = {}, prof = (id, pila = new Set()) => {
+    if (nivel[id] != null || pila.has(id)) return nivel[id] || 0;
+    pila.add(id);
+    return nivel[id] = 1 + Math.max(-1, ...(juego.tareas[id].taskRequirements || []).filter(r => dentro.has(r.task)).map(r => prof(r.task, pila)));
+  };
+  for (const q of lista) {
+    const p = (q.taskRequirements || []).filter(r => dentro.has(r.task) && r.task !== q.id).sort((a, b) => prof(b.task) - prof(a.task))[0];
+    if (p) (hijos[p.task] ||= []).push(q); else raices.push(q);
+  }
+  const pintado = new Set();
+  const visible = q => ui.verHechas || situacion(q) !== 'done';
+  const cadena = q => {
+    let h = '', ramas;
+    for (; q; q = ramas[0]) {
+      if (pintado.has(q.id)) break;
+      pintado.add(q.id);
+      if (visible(q)) h += `<li>${fila(q)}</li>`;
+      ramas = hijos[q.id] || [];
+      if (ramas.length > 1) { const x = ramas.map(cadena).join(''); if (x) h += `<li><ul class="cadena">${x}</ul></li>`; break; }
+    }
+    return h;
+  };
+  raices.sort((a, b) => a.minPlayerLevel - b.minPlayerLevel || a.nombre.localeCompare(b.nombre, 'es'));
+  return `<ul class="cadena">${raices.map(cadena).join('')}</ul>`;
+}
+
+function verLineas() {
+  const todas = Object.values(juego.tareas).filter(q => !ui.kappa || q.kappaRequired);
+  const porTrader = {};
+  for (const q of todas) (porTrader[q.trader] ||= []).push(q);
+  const ids = Object.keys(porTrader).sort((a, b) => porTrader[b].length - porTrader[a].length);
+  const t = porTrader[ui.trader] ? ui.trader : ids[0];
+  const hechas = l => l.filter(q => est.est[q.id]?.st === 'done').length;
+  return `<nav aria-label="Traders">${ids.map(i => `<button data-trader="${esc(i)}" aria-current="${i === t}">${esc(juego.trader(i))}<b>${hechas(porTrader[i])}/${porTrader[i].length}</b><i style="width:${hechas(porTrader[i]) / porTrader[i].length * 100}%"></i></button>`).join('')}</nav>
+    <section><div class="cab"><h2>${esc(juego.trader(t))}</h2><p>${hechas(porTrader[t] || [])} de ${(porTrader[t] || []).length} hechas</p></div>
+    <div class="barra"><input type="search" id="busca" placeholder="Buscar en todos los traders" aria-label="Buscar misión" value="${esc(ui.busca)}">
+      <label><input type="checkbox" id="verHechas" ${ui.verHechas ? 'checked' : ''}> Ver las hechas</label></div>
+    <div id="res">${resultado(todas, porTrader[t] || [])}</div></section>`;
+}
+const plano = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+function resultado(todas, delTrader) {
+  const b = plano(ui.busca.trim());
+  if (!b) return arbol(delTrader);
+  // Se muestra el nombre en inglés, pero se puede buscar en los dos idiomas
+  const r = todas.filter(q => plano(q.nombre + ' ' + q.nombreEs).includes(b)).slice(0, 60);
+  return r.map(q => fila(q, true)).join('') || '<p class="vacio">Ninguna misión con ese nombre.</p>';
+}
+
+const GRUPOS = {
+  ya: ['Guárdalo ya', 'Lo piden misiones que tienes activas.'],
+  pronto: ['No lo vendas', 'Lo piden misiones que te quedan a una o dos de distancia.'],
+  luego: ['Más adelante', 'Lo pide el resto de misiones que te faltan.'],
+  listo: ['Completo', 'Ya tienes todos los que hacen falta.'],
+};
+const nombreFila = f => f.ids.length <= 3 ? [...new Set(f.ids.map(juego.itemEn))].join(' o ') : juego.texto(f.usos[0].desc);
+const textoFila = f => f.buscable ||= plano(f.ids.map(i => juego.itemEn(i) + ' ' + juego.item(i)).join(' ') + ' ' + f.usos.map(u => u.q.nombre + ' ' + u.q.nombreEs).join(' '));
+
+function filaItem(f) {
+  const nombre = nombreFila(f), varios = f.ids.length > 3;
+  const es = varios ? '' : [...new Set(f.ids.map(juego.item))].join(' o ');
+  const usos = f.usos.map(u => `<li>${esc(u.q.nombre)} <span class="nota">×${u.n}${[
+    u.q.traderNombre, u.esconder ? 'para dejar en el mapa' : '', u.opcional ? 'opcional' : '',
+    u.grupo === 'ya' ? 'activa' : u.grupo === 'pronto' ? 'cerca' : u.q.minPlayerLevel > 1 ? 'nivel ' + u.q.minPlayerLevel : ''].filter(Boolean).map(t => ', ' + esc(t)).join('')}</span></li>`);
+  const falta = [['ya', 'para ahora'], ['pronto', 'para pronto'], ['luego', 'para más adelante']].filter(([p]) => f.falta[p]).map(([p, t]) => `${f.falta[p]} ${t}`).join(', ');
+  return `<li class="item ${f.grupo}"><img src="https://assets.tarkov.dev/${esc(f.ids[0])}-icon.webp" alt="" loading="lazy" referrerpolicy="no-referrer">
+    <div><h3>${esc(nombre)}${f.fir ? '<small>FIR</small>' : ''}</h3>${es && es !== nombre ? `<span class="nota">${esc(es)}</span>` : ''}
+      ${varios ? `<details><summary>Vale cualquiera de estos ${f.ids.length}</summary>${f.ids.map(i => esc(juego.itemEn(i))).sort().join(', ')}</details>` : ''}
+      <ul>${usos.slice(0, 4).join('')}</ul>${usos.length > 4 ? `<details><summary>y ${usos.length - 4} misiones más</summary><ul>${usos.slice(4).join('')}</ul></details>` : ''}</div>
+    <div class="cuenta"><div><button data-item="${esc(f.k)}" data-d="-1" aria-label="Quitar uno de ${esc(nombre)}" ${f.tengo ? '' : 'disabled'}>−</button>
+      <output>${f.tengo} / ${f.meta}</output><button data-item="${esc(f.k)}" data-d="1" aria-label="Añadir uno de ${esc(nombre)}">+</button></div>
+      <span class="nota">${falta ? 'Faltan ' + falta : 'Completo'}</span></div></li>`;
+}
+function verItems() {
+  filasItems = calcularItems(juego.tareas, est, corr[ui.modo], pasaFiltro);
+  const vis = filasItems.filter(f => !ui.soloFir || f.fir);
+  const n = p => vis.filter(f => f.grupo === p).length;
+  if (!GRUPOS[ui.grupo]) ui.grupo = 'ya';
+  return `<nav aria-label="Plazos">${Object.keys(GRUPOS).map(p => `<button data-grupo="${p}" aria-current="${ui.grupo === p}">${GRUPOS[p][0]}<b>${n(p)}</b></button>`).join('')}
+      <p>Apunta con + los que tengas en el alijo. Cuenta también los que ya hayas entregado a medias. Al completar la misión se descuentan solos.</p>
+      <p>Aquí solo salen objetos de misiones. Los del hideout no están incluidos.</p></nav>
+    <section><div class="barra"><input type="search" id="busca" placeholder="¿Lo guardo? Busca un objeto" aria-label="Buscar objeto" value="${esc(ui.busca)}">
+      <label><input type="checkbox" id="soloFir" ${ui.soloFir ? 'checked' : ''}> Solo FIR</label></div>
+    ${resultadoItems(vis)}</section>`;
+}
+function resultadoItems(vis) {
+  const lista = l => `<ul class="items">${l.sort((a, b) => nombreFila(a).localeCompare(nombreFila(b), 'es')).map(filaItem).join('')}</ul>`;
+  const b = plano(ui.busca.trim());
+  if (!b) {
+    const [t, s] = GRUPOS[ui.grupo], l = vis.filter(f => f.grupo === ui.grupo);
+    return `<div class="cab"><h2>${t}</h2><p>${s}</p></div>${l.length ? lista(l) : '<p class="vacio">Nada en este grupo.</p>'}`;
+  }
+  const r = vis.filter(f => textoFila(f).includes(b));
+  const h = Object.keys(GRUPOS).map(p => { const l = r.filter(f => f.grupo === p); return l.length ? `<h2 class="grupo-items">${GRUPOS[p][0]}</h2>${lista(l)}` : ''; }).join('');
+  if (h) return h;
+  const otros = b.length > 2 ? juego.buscarItems(b) : [];
+  return `<p class="vacio">${otros.length ? 'Ninguna misión pendiente pide: ' + otros.map(esc).join(', ') + '. Ojo, el hideout no lo miro.' : 'No encuentro ese objeto.'}${ui.soloFir || ui.trader || ui.kappa ? ' Tienes filtros puestos.' : ''}</p>`;
+}
+
+function pintar() {  const c = corr[ui.modo] ||= {};
+  est = calcularEstado(eventos[ui.modo] || [], juego.tareas, c);
+  $('#modos').innerHTML = Object.entries(MODOS).map(([k, t]) => `<button data-modo="${k}" aria-pressed="${ui.modo === k}">${t}</button>`).join('');
+  document.querySelectorAll('[data-vista]').forEach(b => b.setAttribute('aria-pressed', b.dataset.vista === ui.vista));
+  const ts = [...new Set(Object.values(juego.tareas).map(q => q.trader))].sort((a, b) => juego.trader(a).localeCompare(juego.trader(b)));
+  $('#trader').innerHTML = '<option value="">Todos</option>' + ts.map(i => `<option value="${esc(i)}" ${i === ui.trader ? 'selected' : ''}>${esc(juego.trader(i))}</option>`).join('');
+  $('#kappa').checked = ui.kappa;
+  pintarEstado();
+  const foco = document.activeElement?.id === 'busca';
+  $('#main').innerHTML = ui.vista === 'mapas' ? verMapas() : ui.vista === 'items' ? verItems() : verLineas();
+  ponerPlano();
+  if (foco && $('#busca')) { $('#busca').focus(); $('#busca').setSelectionRange(99, 99); }
+  guardarPref();
+}
+function pintarEstado(error) {
+  const e = $('#estado'), m = error || info.error;
+  e.className = m ? 'mal' : '';
+  if (m) { e.textContent = m; return; }
+  if (!est) return;
+  e.innerHTML = est.inicio
+    ? `<span>Contando desde el ${fecha(est.inicio)}${est.manual ? ' (lo has puesto tú)' : ''}</span><button class="enlace" data-fecha>Cambiar</button><span>${est.ultimo ? 'Último aviso: ' + new Date(est.ultimo).toLocaleString('es', { dateStyle: 'medium', timeStyle: 'short' }) : 'Sin avisos en ese periodo'}</span>`
+    : `<span>No hay avisos de misiones de este modo en los logs. Puedes marcarlas a mano en Quest lines.</span>`;
+}
+
+async function guardar() {
+  try {
+    await pedir('/api/correcciones', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Tarkov': '1' }, body: JSON.stringify(corr) });
+  } catch (e) { pintarEstado('No se ha guardado la corrección. ¿Sigue abierta la ventana del programa?'); }
+}
+let turno = 0;
+async function cambiarModo(m) {
+  const n = ++turno;
+  $('#estado').textContent = 'Cargando misiones…';
+  try {
+    const g = await cargarJuego(m);
+    if (n !== turno) return;
+    juego = g; ui.modo = m; pintar();
+  } catch (e) { pintarEstado('No he podido cargar los datos de tarkov.dev: ' + e.message); }
+}
+async function actualizar() {
+  try {
+    const caido = info.caido;
+    info = await pedir('/api/estado?rev=' + encodeURIComponent(rev));
+    if (info.lineas) { rev = info.rev; eventos = leerEventos(info.lineas); if (juego) pintar(); }
+    else if (caido && juego) pintarEstado();
+    if (info.error) pintarEstado();
+  } catch (e) { info.caido = true; pintarEstado('He perdido la conexión con el programa. Vuelve a abrir "Abrir misiones v3".'); }
+}
+
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('button');
+  if (!b) return;
+  const d = b.dataset;
+  if (d.modo) return cambiarModo(d.modo);
+  if (!juego) return;
+  if (d.vista) { ui.vista = d.vista; ui.busca = ''; pintar(); }
+  else if (d.grupo) { ui.grupo = d.grupo; ui.busca = ''; pintar(); scrollTo(0, 0); }
+  else if (d.item) {
+    const f = filasItems.find(x => x.k === d.item), c = (corr[ui.modo] ||= {}); c.items ||= {};
+    const n = Math.max(0, f.tengo + Number(d.d));
+    if (n) c.items[f.k] = { n, ms: Date.now() }; else delete c.items[f.k];
+    guardar(); pintar();
+    [...document.querySelectorAll('[data-item]')].find(x => x.dataset.item === d.item && x.dataset.d === d.d)?.focus({ preventScroll: true });
+  }
+  else if (d.sel) { ui.sel = d.sel; punto = null; pintar(); scrollTo(0, 0); }
+  else if (d.trader) { ui.trader = d.trader; ui.busca = ''; pintar(); }
+  else if ('falta' in d) { ui.vista = 'lineas'; pintar(); $('#busca').focus(); }
+  else if ('fecha' in d) { $('#fecha').value = new Date(est.inicio).toLocaleDateString('sv'); $('#dlg').showModal(); }
+  else if (d.st) {
+    const c = (corr[ui.modo] ||= {}); c.q ||= {};
+    if (d.st === 'auto') delete c.q[d.q]; else c.q[d.q] = { st: d.st, ms: Date.now() };
+    guardar(); pintar();
+  }
+});
+document.addEventListener('change', ev => {
+  const t = ev.target;
+  if (t.dataset.o) {
+    const c = (corr[ui.modo] ||= {}); c.o ||= {};
+    if (t.checked) c.o[t.dataset.o] = Date.now(); else delete c.o[t.dataset.o];
+    guardar(); pintar();
+  } else if (t.id === 'trader') { ui.trader = t.value; pintar(); }
+  else if (t.id === 'kappa' || t.id === 'verHechas' || t.id === 'soloFir') { ui[t.id] = t.checked; pintar(); }
+});
+document.addEventListener('input', ev => { if (ev.target.id === 'busca') { ui.busca = ev.target.value; pintar(); } });
+const ponerFecha = v => { const c = (corr[ui.modo] ||= {}); if (v) c.desde = v; else delete c.desde; guardar(); $('#dlg').close(); pintar(); };
+$('#fSi').onclick = () => $('#fecha').value && ponerFecha($('#fecha').value);
+$('#fAuto').onclick = () => ponerFecha('');
+$('#fNo').onclick = () => $('#dlg').close();
+
+cargarPlanos();
+(async () => {
+  try { corr = await pedir('/api/correcciones'); }
+  catch { return pintarEstado('No he podido leer tus correcciones. No toco nada para no perderlas.'); }
+  await actualizar();
+  // Por defecto, el modo en el que has jugado hace menos
+  const ult = m => eventos[m] ? eventos[m][eventos[m].length - 1].ms : 0;
+  await cambiarModo(MODOS[ui.modo] ? ui.modo : Object.keys(MODOS).sort((a, b) => ult(b) - ult(a))[0]);
+  setInterval(actualizar, 10000);
+})();
+</script>
+</body>
+</html>
