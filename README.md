@@ -35,6 +35,8 @@ Después cierra la ventana negra y vuelve a abrir el programa.
 
 Los logs dicen cuándo empiezas, completas o fallas una misión, pero no lo que llevas hecho dentro ni lo que tienes en el alijo. Eso se marca a mano. Si has borrado logs o juegas en varios PC, faltarán misiones: búscalas en Quest lines y márcalas.
 
+¿Quieres saber cómo funciona por dentro? Está en [COMO-FUNCIONA.md](COMO-FUNCIONA.md).
+
 ## Privacidad
 
 - Solo lee los archivos de log. No toca el juego, su memoria ni su conexión.

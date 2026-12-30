@@ -62,6 +62,10 @@ nav p { color: var(--suave); font-size: 13px; margin: 10px 12px; }
 .mapas { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .mapas button { border: 0; background: var(--alto); border-radius: 4px; padding: 2px 10px; font-size: 14px; }
 .mapas button:hover { background: var(--linea); }
+.plegar { border: 0; background: none; padding: 0; font: inherit; text-align: left; }
+.plegar::before { content: '▾'; display: inline-block; width: 20px; color: var(--suave); }
+.plegar[aria-expanded=false]::before { content: '▸'; }
+.plegar:hover { color: var(--acento); }
 .mision ul { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
 .mision li label { display: flex; gap: 10px; align-items: flex-start; }
 .mision li input { margin-top: 4px; }
@@ -178,7 +182,7 @@ const ESPECIAL = {
   '*sindatos': ['Mapa sin confirmar', 'tarkov.dev no dice dónde se hacen. Míralas en la wiki.'],
 };
 const leerPref = () => { try { return JSON.parse(localStorage.tarkov || '{}'); } catch { return {}; } };
-const ui = { modo: '', vista: 'mapas', sel: '', trader: '', kappa: false, grupo: 'ya', soloFir: false, verHechas: false, busca: '', ...leerPref(), busca: '' };
+const ui = { modo: '', vista: 'mapas', sel: '', trader: '', kappa: false, grupo: 'ya', soloFir: false, verHechas: false, plegadas: false, excepciones: [], busca: '', ...leerPref(), busca: '' };
 let rev = '', eventos = {}, corr = {}, juego = null, est = null, filasItems = [], info = {}, sesiones = 0;
 const cacheJuego = {};
 
@@ -257,16 +261,19 @@ function acciones(q) {
 const wiki = q => /^https:\/\//.test(q.wikiLink || '') ? `<a class="nota" href="${esc(q.wikiLink)}" target="_blank" rel="noopener">Wiki</a>` : '';
 const mano = q => est.est[q.id]?.via === 'mano' ? '<span class="nota">corregida a mano</span>' : '';
 
+// Cada misión sigue el estado general (todas abiertas o plegadas) salvo las que hayas cambiado una a una
+const abierta = q => ui.plegadas === ui.excepciones.includes(q.id);
 function tarjeta(q, d, num) {
+  const ver = abierta(q);
   const dest = [...destinos(q)];
   const aqui = q.objs.filter(o => enDestino(o, d));
   const otros = q.objs.length - aqui.length;
   const fichas = dest.filter(x => x !== d).map(x => `<button data-sel="${esc(x)}">${esc(ESPECIAL[x] ? ESPECIAL[x][0] : x)}</button>`).join('');
-  return `<article class="mision"><div>${num ? `<button class="num" data-foco="${esc(q.id)}" aria-label="Ver en el mapa ${esc(q.nombre)}">${num}</button>` : ""}<h3>${esc(q.nombre)}</h3><span class="trader">${esc(q.traderNombre)}</span>${wiki(q)}${mano(q)}${acciones(q)}</div>
+  return `<article class="mision"><div>${num ? `<button class="num" data-foco="${esc(q.id)}" aria-label="Ver en el mapa ${esc(q.nombre)}">${num}</button>` : ""}<h3><button class="plegar" data-plegar="${esc(q.id)}" aria-expanded="${ver}">${esc(q.nombre)}</button></h3><span class="trader">${esc(q.traderNombre)}</span>${wiki(q)}${mano(q)}${acciones(q)}</div>
     ${fichas ? `<div class="mapas">${d === '*todas' ? '' : '<span class="nota">También en</span>'}${fichas}</div>` : ''}
-    <ul>${aqui.map(o => `<li class="${hecho(o) ? 'ok' : ''}"><label><input type="checkbox" data-o="${esc(o.id)}" ${hecho(o) ? 'checked' : ''}><span>${esc(o.d)}${o.extra ? ` <small>(${esc(o.extra)})</small>` : ''}</span></label></li>`).join('')}</ul>
+    ${!ver ? '' : `<ul>${aqui.map(o => `<li class="${hecho(o) ? 'ok' : ''}"><label><input type="checkbox" data-o="${esc(o.id)}" ${hecho(o) ? 'checked' : ''}><span>${esc(o.d)}${o.extra ? ` <small>(${esc(o.extra)})</small>` : ''}</span></label></li>`).join('')}</ul>
     ${otros && d !== '*todas' ? `<p class="nota" style="margin:8px 0 0">${otros} objetivo${otros > 1 ? 's' : ''} más en otros apartados</p>` : ''}
-    ${botonGuia(q)}</article>`;
+    ${botonGuia(q)}`}</article>`;
 }
 
 function verMapas() {
@@ -289,6 +296,7 @@ function verMapas() {
     <section><div class="cab"><h2>${esc(tit)}</h2><p>${esc(sub)}</p>
       ${libres ? `<button class="enlace" data-sel="*cualquiera">y ${libres.length} más de cualquier mapa</button>` : ''}</div>
       ${hayPlano(ui.sel) ? '<div id="hueco"></div>' : ''}
+      ${lista.length ? `<p><button class="enlace" data-todas>${lista.some(abierta) ? 'Plegar todas' : 'Desplegar todas'}</button></p>` : ''}
       ${lista.map(q => tarjeta(q, ui.sel, numeros[q.id])).join('') || `<p class="vacio">No tienes misiones activas aquí${ui.trader || ui.kappa ? ' con estos filtros' : ''}. Si falta alguna, búscala en Quest lines y márcala como activa.</p>`}
       <p><button class="enlace" data-falta>Falta una misión</button></p>
       ${ui.sel === '*todas' && raras ? `<p class="nota">Además has empezado ${raras} que tarkov.dev no reconoce. Suelen ser diarias o de evento y no puedo decirte su mapa.</p>` : ''}
@@ -472,7 +480,16 @@ document.addEventListener('click', ev => {
   const d = b.dataset;
   if (d.modo) return cambiarModo(d.modo);
   if (!juego) return;
-  if (d.vista) { ui.vista = d.vista; ui.busca = ''; pintar(); }
+  if (d.plegar) {
+    ui.excepciones = ui.excepciones.includes(d.plegar) ? ui.excepciones.filter(x => x !== d.plegar) : [...ui.excepciones, d.plegar];
+    pintar();
+    document.querySelector(`[data-plegar="${d.plegar}"]`)?.focus({ preventScroll: true });
+  } else if ('todas' in d) {
+    ui.plegadas = b.textContent === 'Plegar todas'; ui.excepciones = [];
+    pintar();
+    document.querySelector('[data-todas]')?.focus({ preventScroll: true });
+  }
+  else if (d.vista) { ui.vista = d.vista; ui.busca = ''; pintar(); }
   else if (d.grupo) { ui.grupo = d.grupo; ui.busca = ''; pintar(); scrollTo(0, 0); }
   else if (d.item) {
     const f = filasItems.find(x => x.k === d.item), c = (corr[ui.modo] ||= {}); c.items ||= {};
