@@ -105,6 +105,15 @@ nav p { color: var(--suave); font-size: 13px; margin: 10px 12px; }
 dialog { background: var(--panel); color: inherit; border: 1px solid var(--linea); border-radius: 10px; max-width: 460px; padding: 22px 24px; }
 dialog::backdrop { background: rgb(0 0 0 / .6); }
 dialog h2 { font-size: 21px; }
+#ayuda { width: 660px; max-width: calc(100vw - 32px); max-height: calc(100vh - 48px); overflow: auto; line-height: 1.5; }
+#ayuda h3 { font-size: 17px; margin: 20px 0 6px; }
+#ayuda p { margin: 0 0 8px; }
+#ayuda ul { margin: 0; padding-left: 20px; display: grid; gap: 5px; }
+#ayuda dl { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; }
+#ayuda dt { font-weight: 600; color: var(--acento); }
+#ayuda dd { margin: 0; }
+#ayuda .pie { position: sticky; bottom: -22px; background: var(--panel); padding: 12px 0 22px; margin-bottom: -22px; }
+@media (max-width: 520px) { #ayuda dl { grid-template-columns: 1fr; gap: 2px; } #ayuda dd { margin-bottom: 8px; } }
 dialog .pie { display: flex; gap: 10px; margin-top: 18px; }
 dialog .pie button { border: 1px solid var(--linea); background: none; border-radius: 5px; padding: 6px 14px; }
 dialog .pie button.si { background: var(--acento); border-color: var(--acento); color: var(--sobre-acento); }
@@ -173,6 +182,7 @@ dialog .pie button.si { background: var(--acento); border-color: var(--acento); 
   <div class="filtros">
     <label>Trader <select id="trader"></select></label>
     <label><input type="checkbox" id="kappa"> Solo Kappa</label>
+    <button class="enlace" id="abrirAyuda">Ayuda</button>
   </div>
 </header>
 <div id="estado" role="status">Leyendo tus logs…</div>
@@ -182,6 +192,43 @@ dialog .pie button.si { background: var(--acento); border-color: var(--acento); 
   <p>Detecto los reinicios cuando vuelves a empezar misiones que ya tenías hechas. Si me equivoco, pon aquí el día en que empezaste de cero.</p>
   <input type="date" id="fecha" aria-label="Fecha de inicio">
   <div class="pie"><button class="si" id="fSi">Contar desde ese día</button><button id="fAuto">Automático</button><button id="fNo">Cancelar</button></div>
+</dialog>
+<dialog id="ayuda" aria-labelledby="ayudaTit">
+  <h2 id="ayudaTit">Cómo funciona</h2>
+  <p>El programa lee los logs de Tarkov y sabe solo qué misiones empiezas, completas o fallas. Se actualiza cada pocos segundos mientras la ventana negra esté abierta.</p>
+
+  <h3>Si una misión sale mal</h3>
+  <p>A veces al log le falta un aviso, por ejemplo una misión que ya completaste y sigue como activa. Corrígelo con sus botones. Esto no cambia nada en el juego.</p>
+  <dl>
+    <dt>Hecha</dt><dd>Ya la completaste. Desaparece de los mapas y sus objetos dejan de pedirse. Las que había que hacer antes también se dan por hechas si no se sabía nada de ellas. La siguiente no se activa sola: saldrá cuando la aceptes en el juego.</dd>
+    <dt>Activa</dt><dd>La tienes ahora y no salía. Aparece en los mapas donde se hace.</dd>
+    <dt>No la tengo</dt><dd>Ni la tienes ni la has hecho. Se quita de los mapas y queda como pendiente en Quest lines. Si más adelante la aceptas en el juego, vuelve a salir sola: no tienes que hacer nada.</dd>
+    <dt>Deshacer</dt><dd>Quita tu corrección y vuelve a lo que dicen los logs. Solo sale en las que has corregido tú.</dd>
+  </dl>
+  <p style="margin-top:10px"><b>Manda siempre lo último.</b> Tu corrección se guarda aunque cierres, y si después aceptas, completas o fallas esa misión en el juego, se actualiza sola. Si empiezas de cero, tus correcciones de antes dejan de contar.</p>
+  <p>¿Has marcado una sin querer y ya no la ves? Búscala por su nombre en <b>Quest lines</b> y pulsa Deshacer.</p>
+
+  <h3>Los objetivos se tachan a mano</h3>
+  <p>El juego no apunta lo que llevas hecho dentro de una misión. Al tachar un objetivo desaparecen su punto del mapa y lo que había que llevar. Si los tachas todos, la misión pasa a «Sin raid» hasta que la entregues o la marques como Hecha.</p>
+
+  <h3>Qué hay en cada pestaña</h3>
+  <ul>
+    <li><b>Mapas:</b> tus misiones activas, qué llevar y dónde está cada cosa. El número del punto es el de la misión en la lista.</li>
+    <li><b>Quest lines:</b> todas las misiones de cada trader. Aquí se buscan las que falten.</li>
+    <li><b>Items:</b> qué objetos guardar. Apunta con + los que ya tengas.</li>
+  </ul>
+
+  <h3>Si falla algo más</h3>
+  <ul>
+    <li><b>Faltan muchas misiones o salen antiguas:</b> mira arriba la fecha de «Contando desde». Si no es el día en que empezaste de cero, pulsa Cambiar.</li>
+    <li><b>No sale nada tuyo:</b> comprueba arriba el modo. PvP, PvE y PvP temporada van por separado.</li>
+    <li><b>Has jugado en otro PC o has borrado logs:</b> esas misiones no se pueden saber. Márcalas a mano.</li>
+    <li><b>Diarias, semanales e historia:</b> no salen, porque no hay datos para situarlas.</li>
+  </ul>
+
+  <h3>Privacidad</h3>
+  <p>Tus logs y tus marcas no salen de tu PC. Solo se descargan datos del juego, planos y fotos de tarkov.dev, GitHub y la wiki. Tienes el detalle en el archivo COMO-FUNCIONA.md.</p>
+  <div class="pie"><button class="si" id="cerrarAyuda">Entendido</button></div>
 </dialog>
 <dialog id="foto"><img alt="" referrerpolicy="no-referrer"><div><span></span><button class="enlace" id="cerrarFoto">Cerrar</button></div></dialog>
 <script src="logica.js"></script>
@@ -589,6 +636,9 @@ const ponerFecha = v => { const c = (corr[ui.modo] ||= {}); if (v) c.desde = v; 
 $('#fSi').onclick = () => $('#fecha').value && ponerFecha($('#fecha').value);
 $('#fAuto').onclick = () => ponerFecha('');
 $('#fNo').onclick = () => $('#dlg').close();
+$('#abrirAyuda').onclick = () => { $('#ayuda').showModal(); $('#ayuda').scrollTop = 0; };
+$('#cerrarAyuda').onclick = () => $('#ayuda').close();
+$('#ayuda').onclick = ev => { if (ev.target.id === 'ayuda') $('#ayuda').close(); };
 
 cargarPlanos();
 (async () => {
