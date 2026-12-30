@@ -78,3 +78,11 @@ El detalle, con qué se pide a cada web y cuándo, está en [COMO-FUNCIONA.md](C
 Los planos y las fotos no van incluidos: se cargan de su web al usarlos. Sus licencias no permiten uso comercial.
 
 Escape from Tarkov y su contenido pertenecen a Battlestate Games.
+
+## Úsalo, cámbialo y mejóralo
+
+El código tiene licencia [MIT](LICENSE): puedes usarlo, modificarlo y compartir tu versión. Solo tienes que mantener el aviso de autor y la licencia.
+
+¿Has encontrado un fallo o tienes una idea? Abre un **Issue**. Si ya tienes el arreglo, manda un **Pull request**. No subas tu carpeta `datos`: lleva el ID de tu personaje.
+
+La licencia MIT cubre el código de este proyecto. Los datos, planos, fotos e iconos son de sus autores y tienen sus propias condiciones.
