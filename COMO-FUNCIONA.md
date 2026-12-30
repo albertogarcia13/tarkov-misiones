@@ -2,6 +2,41 @@
 
 En corto: un programa pequeño en tu PC lee los logs del juego, los junta con los datos públicos de tarkov.dev y te lo enseña todo en una web que solo se abre en tu ordenador.
 
+## Qué sale a internet y qué no
+
+**El programa no envía tus logs, tus marcas ni ningún archivo de tu PC.** No hay cuentas, ni estadísticas, ni un servidor nuestro que reciba nada.
+
+**Se queda en tu PC:**
+
+- Los logs del juego. Solo se leen, no se cambian.
+- El ID de tu personaje.
+- Qué misiones tienes activas o hechas y todo lo que marcas a mano.
+- La carpeta donde tienes instalado Tarkov.
+
+**Sí sale a internet:** las peticiones para descargar datos públicos del juego, como cuando abres cualquier web.
+
+| A quién | Qué se le pide | Cuándo |
+|---|---|---|
+| json.tarkov.dev | Las listas completas de misiones, objetos, mapas y traders de tu modo de juego | Si la copia guardada tiene más de 12 horas |
+| GitHub (tarkov-dev) | Cómo encajan los puntos en cada plano | Si la copia guardada tiene más de 24 horas |
+| tarkov.dev | El plano del mapa que miras y los iconos de los objetos que salen en pantalla | Al verlos en la web |
+| Wiki de Escape from Tarkov | La guía y las fotos de una misión | Al pulsar «Fotos y guía» |
+
+**Qué pueden ver esas webs:** lo mismo que si entraras en ellas, es decir, tu dirección IP, tu navegador y qué les pides. Por ejemplo, la wiki ve que alguien ha pedido la guía de Golden Swag, y por los iconos se podría suponer qué misiones llevas. No reciben tu nombre, tu personaje ni tus logs.
+
+Si lo abres al día siguiente, la ventana negra vuelve a descargar cosas: así te llegan los cambios de los parches. Cada modo de juego tiene sus datos y se bajan la primera vez que entras en él.
+
+Sin internet usa la última copia: la lista funciona, pero los planos, los iconos y las fotos pueden no verse.
+
+**¿Quieres comprobarlo?** El código está a la vista. Busca `https://` en `servidor.ps1`, `index.html` y `mapas.js` y verás las webs de la tabla. Las direcciones de los planos están en `mapas-copia.json`.
+
+## Qué toca en tu PC
+
+- **Lee** los logs de Tarkov y la ruta de instalación que Windows guarda en el registro.
+- **Escribe** solo dentro de su carpeta `datos`. Tu navegador recuerda además cómo dejaste la web, por ejemplo los filtros.
+- **No toca** el juego, su memoria ni su conexión.
+- **No instala nada** ni se queda abierto al cerrar la ventana negra. Tampoco pide permisos de administrador.
+
 ## Qué pasa al abrirlo
 
 1. `Abrir misiones v3.cmd` arranca `servidor.ps1` con el PowerShell que ya trae Windows.
@@ -35,6 +70,10 @@ Una misión iniciada que no se ha completado ni fallado es una misión activa.
 
 Los logs **no** dicen qué objetivos llevas hechos ni qué tienes en el alijo. Por eso eso se marca a mano.
 
+## De dónde sale «Qué llevar»
+
+De los objetivos que te faltan, según tarkov.dev. Unas pocas llaves estaban mal o faltaban y están corregidas a mano en `logica.js` con lo que dice la wiki. No sabe qué tienes en el alijo.
+
 ## Cómo detecta que has empezado de cero
 
 Mira si, en menos de tres días, vuelves a empezar al menos cuatro misiones que ya tenías hechas y si son una buena parte (el 40 %) de las que empiezas. También cuenta como reinicio que cambie el personaje de ese modo. Todo lo anterior se ignora.
@@ -44,21 +83,6 @@ Si se equivoca, pulsa **Cambiar** arriba en la web y pon tú la fecha.
 ## Quién manda, el juego o tus correcciones
 
 Lo más reciente. Una corrección tuya vale hasta que el juego apunte algo más nuevo sobre esa misión.
-
-## Qué se descarga de internet
-
-| De dónde | Qué | Cuándo |
-|---|---|---|
-| json.tarkov.dev | Misiones, objetos, mapas y traders | Si la copia guardada tiene más de 12 horas |
-| GitHub (tarkov-dev) | Cómo encajan los puntos en cada plano | Si la copia guardada tiene más de 24 horas |
-| tarkov.dev | Planos e iconos | Al verlos en la web |
-| Wiki de Escape from Tarkov | Guía y fotos | Al abrir una misión |
-
-Por eso, si lo abres al día siguiente, la ventana negra vuelve a descargar cosas: así te llegan los cambios de los parches. Cada modo de juego tiene sus datos y se bajan la primera vez que entras en él.
-
-Sin internet usa la última copia: la lista funciona, pero los planos, los iconos y las fotos pueden no verse.
-
-Son solo descargas. Tus logs y tus marcas no se envían, aunque esas webs ven tu conexión, como cuando visitas cualquier página.
 
 ## La carpeta `datos`
 
@@ -81,7 +105,7 @@ Si algún día borras los logs del juego, conserva `cache-logs.txt`: será lo ú
 |---|---|
 | `Abrir misiones v3.cmd` | Lo que abres tú |
 | `servidor.ps1` | Busca y lee los logs, descarga los datos y guarda tus marcas |
-| `logica.js` | Decide qué misiones tienes, en qué mapa van y qué objetos guardar |
+| `logica.js` | Decide qué misiones tienes, en qué mapa van, qué llevar y qué objetos guardar |
 | `mapas.js` | Los planos con sus puntos, las guías y las fotos |
 | `index.html` | La web que ves |
 | `mapas-copia.json` | Copia de los datos de los mapas, por si falla la descarga |
