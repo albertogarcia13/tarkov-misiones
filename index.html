@@ -83,6 +83,10 @@ nav p { color: var(--suave); font-size: 13px; margin: 10px 12px; }
 .llevar ul.textos { grid-template-columns: 1fr; }
 .llevar li { display: flex; gap: 10px; align-items: center; line-height: 1.35; }
 .llevar img { width: 38px; height: 38px; object-fit: contain; background: var(--alto); border-radius: 4px; flex: none; }
+.ir { border: 0; background: none; padding: 0; font: inherit; color: inherit; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
+.ir:hover { color: var(--acento); }
+.mision.aqui { animation: aqui 2.5s ease-out; }
+@keyframes aqui { 0%, 40% { box-shadow: 0 0 0 2px var(--acento); } 100% { box-shadow: 0 0 0 2px transparent; } }
 .vacio { color: var(--suave); max-width: 60ch; }
 
 .cadena { list-style: none; margin: 0; padding: 0; }
@@ -296,14 +300,14 @@ function llevarMapa(lista, d) {
   if (!l.length) return `<p class="nota">No me consta que haya que llevar nada especial ${esc(donde)}.</p>`;
   const cuenta = (t, uno, varios) => { const n = l.filter(x => x.tipo === t).reduce((s, x) => s + x.n, 0); return n ? `${n} ${n === 1 ? uno : varios}` : ''; };
   const resumen = [cuenta('usar', 'objeto', 'objetos'), cuenta('mision', 'objeto de misión', 'objetos de misión'), cuenta('llave', 'llave', 'llaves'), cuenta('equipo', 'objetivo con arma o ropa', 'objetivos con arma o ropa')].filter(Boolean).join(', ');
-  const qs = x => [...x.qs].map(q => q.nombre).join(', ') + (x.opcional ? ' (opcional)' : '');
+  const qs = x => [...x.qs].map(q => `<button class="ir" data-ir="${esc(q.id)}" title="Ir a la misión">${esc(q.nombre)}</button>`).join(', ') + (x.opcional ? ' (opcional)' : '');
   return `<div class="llevar"><button class="plegar" data-llevar aria-expanded="${ui.llevar}">Qué llevar ${esc(donde)}<span class="nota">${resumen}</span></button>
     ${!ui.llevar ? '' : GRUPOS_LLEVAR.map(([t, tit]) => {
       const g = l.filter(x => x.tipo === t);
       if (!g.length) return '';
       return `<h3>${tit}</h3><ul${t === 'equipo' ? ' class="textos"' : ''}>${g.map(x => t === 'equipo'
-        ? `<li><span>${esc(x.texto)}<br><span class="nota">${esc(qs(x))}</span></span></li>`
-        : `<li>${t === 'mision' ? '' : `<img src="https://assets.tarkov.dev/${esc(x.ids[0])}-icon.webp" alt="" loading="lazy" referrerpolicy="no-referrer">`}<span>${x.n > 1 ? `<strong>${x.n} ×</strong> ` : ''}${esc(nombreLlevar(x))}<br><span class="nota">${esc(qs(x))}</span></span></li>`).join('')}</ul>`;
+        ? `<li><span>${esc(x.texto)}<br><span class="nota">${qs(x)}</span></span></li>`
+        : `<li>${t === 'mision' ? '' : `<img src="https://assets.tarkov.dev/${esc(x.ids[0])}-icon.webp" alt="" loading="lazy" referrerpolicy="no-referrer">`}<span>${x.n > 1 ? `<strong>${x.n} ×</strong> ` : ''}${esc(nombreLlevar(x))}<br><span class="nota">${qs(x)}</span></span></li>`).join('')}</ul>`;
     }).join('')}</div>`;
 }
 
@@ -315,7 +319,7 @@ function tarjeta(q, d, num) {
   const aqui = q.objs.filter(o => enDestino(o, d));
   const otros = q.objs.length - aqui.length;
   const fichas = dest.filter(x => x !== d).map(x => `<button data-sel="${esc(x)}">${esc(ESPECIAL[x] ? ESPECIAL[x][0] : x)}</button>`).join('');
-  return `<article class="mision"><div>${num ? `<button class="num" data-foco="${esc(q.id)}" aria-label="Ver en el mapa ${esc(q.nombre)}">${num}</button>` : ""}<h3><button class="plegar" data-plegar="${esc(q.id)}" aria-expanded="${ver}">${esc(q.nombre)}</button></h3><span class="trader">${esc(q.traderNombre)}</span>${wiki(q)}${mano(q)}${acciones(q)}</div>
+  return `<article class="mision" id="m-${esc(q.id)}"><div>${num ? `<button class="num" data-foco="${esc(q.id)}" aria-label="Ver en el mapa ${esc(q.nombre)}">${num}</button>` : ""}<h3><button class="plegar" data-plegar="${esc(q.id)}" aria-expanded="${ver}">${esc(q.nombre)}</button></h3><span class="trader">${esc(q.traderNombre)}</span>${wiki(q)}${mano(q)}${acciones(q)}</div>
     ${fichas ? `<div class="mapas">${d === '*todas' ? '' : '<span class="nota">También en</span>'}${fichas}</div>` : ''}
     ${!ver ? '' : `<ul>${aqui.map(o => `<li class="${hecho(o) ? 'ok' : ''}"><label><input type="checkbox" data-o="${esc(o.id)}" ${hecho(o) ? 'checked' : ''}><span>${esc(o.d)}${o.extra ? ` <small>(${esc(o.extra)})</small>` : ''}</span></label></li>`).join('')}</ul>
     ${otros && d !== '*todas' ? `<p class="nota" style="margin:8px 0 0">${otros} objetivo${otros > 1 ? 's' : ''} más en otros apartados</p>` : ''}
@@ -527,6 +531,19 @@ document.addEventListener('click', ev => {
   const d = b.dataset;
   if (d.modo) return cambiarModo(d.modo);
   if (!juego) return;
+  if (d.ir) {
+    // Desde "Qué llevar": abre la misión si está plegada y baja hasta ella
+    if (!abierta(juego.tareas[d.ir])) {
+      ui.excepciones = ui.excepciones.includes(d.ir) ? ui.excepciones.filter(x => x !== d.ir) : [...ui.excepciones, d.ir];
+      pintar();
+    }
+    const m = document.getElementById('m-' + d.ir);
+    if (!m) return;
+    m.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    m.classList.remove('aqui'); void m.offsetWidth; m.classList.add('aqui');
+    m.querySelector('[data-plegar]').focus({ preventScroll: true });
+    return;
+  }
   if (d.plegar) {
     ui.excepciones = ui.excepciones.includes(d.plegar) ? ui.excepciones.filter(x => x !== d.plegar) : [...ui.excepciones, d.plegar];
     pintar();
