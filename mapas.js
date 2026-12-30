@@ -223,7 +223,7 @@ function bloqueGuia(q) {
 function botonGuia(q) {
   if (!paginaWiki(q)) return '';
   const a = abiertas.has(q.id);
-  return `<p style="margin:10px 0 0"><button class="enlace" data-guia="${esc(q.id)}" aria-expanded="${a}">${a ? 'Ocultar fotos y guía' : 'Fotos y guía'}</button></p>${a ? bloqueGuia(q) : ''}`;
+  return `<button class="enlace" data-guia="${esc(q.id)}" aria-expanded="${a}">${a ? 'Ocultar fotos y guía' : 'Fotos y guía'}</button>`;
 }
 
 document.addEventListener('click', ev => {

@@ -7,6 +7,7 @@ Proyecto de aficionado. No es oficial ni tiene relación con Battlestate Games.
 ## Qué hace
 
 - **Mapas:** cuántas misiones tienes en cada mapa y un plano con los puntos que te faltan, con fotos y guía de la wiki.
+- **Qué llevar:** en cada misión y en cada mapa, lo que tienes que meter en la raid: marcadores, objetos que hay que esconder, llaves y armas o ropa concretas.
 - **Quest lines:** las misiones de cada trader, con las hechas, las activas y las bloqueadas.
 - **Items:** qué objetos guardar para tus misiones, cuántos y si tienen que ser FIR.
 - Separa PvP, PvE y PvP de temporada, y detecta cuándo has empezado de cero.

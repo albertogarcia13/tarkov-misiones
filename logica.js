@@ -187,3 +187,44 @@ function calcularItems(tareas, estado, corr, pasa) {
   }
   return res;
 }
+// ---- Qué llevar a la raid ----
+// Llaves que tarkov.dev tiene mal o no tiene, revisadas con la wiki el 30-12-2026. Clave: id del objetivo
+const LLAVES_CORREGIDAS = {
+  '5979ef7986f77431307dc514': [['593aa4be86f77457f56379f8']], // Golden Swag: habitación 303
+  '5b478f6886f774464201225a': [], // Vitamins: contenedor de Factory, sin llave
+  '6a5a9710671cbfe928bbfde2': [['63a39fc0af870e651d58e6ae']], // Debtor
+  '6a6070549ba7daf0a3ca7ae9': [['5efde6b4f5448336730dbd61']], // Health Care Privacy - Part 6: sala de Sanitar
+  '67dbdd4d6a2e4b8e002b647d': [['679b9716597ba2ed120c3d3f']], // Hidden Layer
+  '67dbe0f532ff08bfa13237a8': [['679b9716597ba2ed120c3d3f']], // Offensive Reconnaissance
+  '6afff81825e7cd0e1237ed83': [['5a0eb6ac86f7743124037a28']], // No One Walks Away from This Business
+  // To the Light - The Other Side: en Reserve y Streets vale cualquiera de las marcadas
+  '6a882691ba99684bb7ee794f': [['5d80c60f86f77440373c4ece', '5ede7a8229445733cb4c18e2', '5d80c62a86f7744036212b3f']],
+  '6a8826a6bf5264603897739a': [['63a3a93f8a56922e82001f5d', '64ccc25f95763a1ae376e447']],
+  '6a8826b7496918fb7c186c54': [['5780cf7f2459777de4559322']],
+};
+// Un objetivo -> [{ tipo: 'usar'|'llave'|'mision'|'equipo', ids, n }]. En "ids" vale cualquiera de ellos.
+function necesidades(o) {
+  const v = [], id = i => i && i.id || i;
+  if (o.type === 'plantItem' && idsDe(o).length) v.push({ tipo: 'usar', ids: idsDe(o), n: o.count || 1 });
+  if (o.type === 'mark' && o.markerItem) v.push({ tipo: 'usar', ids: [id(o.markerItem)], n: o.count || 1 });
+  if (o.type === 'useItem' && o.useAny?.length) v.push({ tipo: 'usar', ids: o.useAny.map(id), n: o.count || 1 });
+  if (o.type === 'plantQuestItem' && o.questItem) v.push({ tipo: 'mision', ids: [id(o.questItem)], n: 1 });
+  // Cada grupo de llaves hace falta; dentro de un grupo vale cualquiera
+  for (const g of LLAVES_CORREGIDAS[o.id] || o.requiredKeys || []) if (g?.length) v.push({ tipo: 'llave', ids: g.map(id), n: 1 });
+  // tarkov.dev no distingue bien "todo esto" de "algo de esto": lo aclara el texto del objetivo
+  if (['usingWeapon', 'usingWeaponMods', 'wearing', 'notWearing'].some(k => (o[k] || []).flat().length)) v.push({ tipo: 'equipo', ids: [], n: 1 });
+  return v;
+}
+
+// Junta lo de varios objetivos: lo que se gasta se suma, las llaves no
+function juntarLlevar(pares) {
+  const m = {};
+  for (const { q, o } of pares) for (const x of o.llevar) {
+    const k = x.tipo === 'equipo' ? 'equipo|' + o.id : x.tipo + '|' + [...x.ids].sort().join();
+    const e = m[k] ||= { ...x, n: 0, qs: new Set(), texto: o.d, opcional: true };
+    e.n = x.tipo === 'usar' ? e.n + x.n : 1;
+    e.qs.add(q); e.opcional &&= !!o.opcional;
+  }
+  const orden = { usar: 0, mision: 1, llave: 2, equipo: 3 };
+  return Object.values(m).sort((a, b) => orden[a.tipo] - orden[b.tipo] || b.n - a.n);
+}
