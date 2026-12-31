@@ -157,13 +157,13 @@ function ponerPlano() {
   el.querySelector('.pines').innerHTML = ps.map(p => {
     const a = pr(p.x, p.z), i = plantaDe(m, p), sel = punto && punto.o === p.o.id;
     const t = `${p.q.nombre}: ${p.o.d}${i >= 0 ? ' (' + nombrePlanta(m, i) + ')' : ''}`;
-    return `<button class="pin${p.posible ? ' posible' : ''}${sel ? ' sel' : ''}${punto && punto.q !== p.q.id ? ' otro' : ''}" data-pin="${esc(p.o.id)}" data-pq="${esc(p.q.id)}" data-planta="${i}" title="${esc(t)}" aria-label="${esc(t)}" style="left:${(a.X - r.x) / r.w * 100}%;top:${(a.Y - r.y) / r.h * 100}%">${numeros[p.q.id]}</button>`;
+    return `<button class="pin${p.posible ? ' posible' : ''}${sel ? ' sel' : ''}${punto && punto.q !== p.q.id ? ' otro' : ''}" data-pin="${esc(p.o.id)}" data-pq="${esc(p.q.id)}" data-pm="${esc(p.mapa)}" data-planta="${i}" aria-label="${esc(t)}" style="left:${(a.X - r.x) / r.w * 100}%;top:${(a.Y - r.y) / r.h * 100}%">${numeros[p.q.id]}</button>`;
   }).join('');
   const capas = (m.layers || []).map((l, i) => i).filter(i => m.layers[i].svgLayer || m.layers[i].tilePath);
   el.querySelector('.plantas').innerHTML = capas.length ? [-1, ...capas].map(i => `<button data-capa="${i}" aria-pressed="${plano_.planta === i}">${esc(nombrePlanta(m, i))}</button>`).join('') : '';
   el.querySelector('.ficha').innerHTML = punto ? ficha(ps) : '';
   const sin = activas().filter(q => destinos(q).has(ui.sel) && !numeros[q.id]).length;
-  el.querySelector('.pie-plano').innerHTML = `${ps.length ? 'Pulsa un punto para ver qué hay que hacer. El número es el de la misión en la lista.' : 'Ninguna misión de aquí tiene un punto exacto.'}${ps.some(p => p.posible) ? ' Los puntos discontinuos son sitios posibles.' : ''}${sin && ps.length ? ` ${sin} sin punto exacto, solo en la lista.` : ''} Mapa: <a href="${/^https:/.test(m.authorLink || '') ? esc(m.authorLink) : 'https://tarkov.dev'}" target="_blank" rel="noopener">${esc(m.author || 'tarkov.dev')}</a>, vía tarkov.dev.`;
+  el.querySelector('.pie-plano').innerHTML = `${ps.length ? 'Pasa el ratón por un punto para ver su foto y púlsalo para ver qué hay que hacer. El número es el de la misión en la lista.' : 'Ninguna misión de aquí tiene un punto exacto.'}${ps.some(p => p.posible) ? ' Los puntos discontinuos son sitios posibles.' : ''}${sin && ps.length ? ` ${sin} sin punto exacto, solo en la lista.` : ''} Mapa: <a href="${/^https:/.test(m.authorLink || '') ? esc(m.authorLink) : 'https://tarkov.dev'}" target="_blank" rel="noopener">${esc(m.author || 'tarkov.dev')}</a>, vía tarkov.dev.`;
   plano_.colocar();
 }
 function ficha(ps) {
@@ -171,11 +171,12 @@ function ficha(ps) {
   const os = [...new Set(mios.map(p => p.o))].sort((a, b) => (b.id === punto.o) - (a.id === punto.o));
   return `<div class="punto"><div><span class="num" style="display:inline-grid;place-items:center">${numeros[q.id]}</span><h3>${esc(q.nombre)}</h3><span class="trader">${esc(q.traderNombre)}</span>${wiki(q)}<button class="enlace cerrar" data-cerrar>Cerrar</button></div>
     ${os.map(o => { const i = plantaDe(plano_.m, mios.find(p => p.o === o)); return `<label><input type="checkbox" data-o="${esc(o.id)}"><span>${o.id === punto.o ? `<strong>${esc(o.d)}</strong>` : esc(o.d)} <small class="nota">${esc([o.extra, i >= 0 ? nombrePlanta(plano_.m, i) : ''].filter(Boolean).join(', '))}</small></span></label>`; }).join('')}
-    ${bloqueGuia(q)}</div>`;
+    ${bloqueGuia(q, fotosDelPunto(q, punto.o, ui.sel).fotos)}</div>`;
 }
 
 // ---- Fotos y guía de la wiki ----
 const paginaWiki = q => (q.wikiLink || '').split('/wiki/')[1] || '';
+const nombreFoto = u => decodeURIComponent(u.match(/\/images\/\w\/\w\w\/([^/]+)/)?.[1] || '').replace(/_/g, ' ');
 // La foto entera es la misma dirección sin el recorte de tamaño
 const urlFoto = u => u.replace(/\/scale-to-width(-down)?\/\d+/, '');
 
@@ -187,10 +188,10 @@ function leerGuia(html) {
     n.querySelectorAll('table, style, script, .mw-editsection').forEach(x => x.remove());
     for (const im of [...(n.matches('img') ? [n] : []), ...n.querySelectorAll('img')]) {
       const u = im.dataset.src || im.getAttribute('src') || '';
-      if (!u.startsWith('https://static.wikia.nocookie.net/') || Number(im.getAttribute('width')) < 100) continue;
+      if (!u.startsWith('https://static.wikia.nocookie.net/') || Math.max(im.getAttribute('width'), im.getAttribute('height')) < 100) continue;
       const pie = im.closest('.gallerybox')?.querySelector('.gallerytext') || im.closest('figure, .thumb')?.querySelector('figcaption, .thumbcaption, .lightbox-caption');
       const t = (pie?.textContent || im.alt || '').trim();
-      if (!g.fotos.some(f => f.u === urlFoto(u))) g.fotos.push({ u: urlFoto(u), mini: u, t: /\.(png|jpe?g|webp|gif)$/i.test(t) ? '' : t });
+      if (!g.fotos.some(f => f.u === urlFoto(u))) g.fotos.push({ u: urlFoto(u), n: nombreFoto(u), mini: u, t: /\.(png|jpe?g|webp|gif)$/i.test(t) ? '' : t });
     }
     n.querySelectorAll('.gallery, figure, .thumb, .gallerybox').forEach(x => x.remove());
     if (n.matches('.gallery, figure, .thumb')) continue;
@@ -209,15 +210,63 @@ async function pedirGuia(q) {
     if (!j.parse) throw new Error('sin página');
     guias[p] = leerGuia(j.parse.text);
   } catch { guias[p] = { error: true }; }
-  pintar();
+  // Pasar el ratón también pide guías: solo se repinta todo si esta guía está abierta en la página
+  if ([...abiertas, punto?.q].some(id => id && paginaWiki(juego.tareas[id] || {}) === p)) pintar();
+  pintarVista();
 }
-function bloqueGuia(q) {
+
+// ---- Foto al pasar el ratón por un punto ----
+// Fotos emparejadas con el punto; "duda" si es una de ellas pero no se sabe cuál
+function fotosDelPunto(q, idObj, mapa) {
+  const t = typeof FOTOS_PUNTO === 'undefined' ? {} : FOTOS_PUNTO;
+  const n = t[idObj + '@' + mapa] || t[idObj] || [], g = guias[paginaWiki(q)];
+  return { hay: n.length > 0, duda: n[0] === '?', fotos: n.map(x => g?.fotos?.find(f => f.n.toLowerCase() === x.toLowerCase())).filter(Boolean) };
+}
+let vista = null, esperaVista = 0;
+const grande = u => u.replace(/(\/scale-to-width-down\/)\d+/, '$1480');
+function pintarVista() {
+  const el = document.querySelector('#vista');
+  if (!vista) { el.hidden = true; return; }
+  const q = juego.tareas[vista.pq], o = q.objs.find(x => x.id === vista.pin), g = guias[paginaWiki(q)];
+  const f = fotosDelPunto(q, vista.pin, vista.pm), ver = f.fotos.slice(0, 4), mas = f.fotos.length - ver.length;
+  const planta = Number(vista.planta), donde = planta >= 0 ? ` <small>(${esc(nombrePlanta(plano_.m, planta))})</small>` : '';
+  let cuerpo;
+  if (ver.length) cuerpo = `${f.duda && f.fotos.length > 1 ? '<p class="nota">Es una de estas:</p>' : ''}<div class="${ver.length > 1 ? 'varias' : ''}">${ver.map(x => `<figure><img src="${esc(grande(x.mini))}" alt="" referrerpolicy="no-referrer">${x.t ? `<figcaption>${esc(x.t)}</figcaption>` : ''}</figure>`).join('')}</div>${mas > 0 ? `<p class="nota">Y ${mas} más. Pulsa el punto para verlas.</p>` : ''}`;
+  else if (f.hay && g?.error) cuerpo = '<p class="nota">No he podido leer la wiki.</p>';
+  else if (f.hay && (!g || g.cargando)) cuerpo = '<p class="nota">Cargando foto…</p>';
+  else cuerpo = '<p class="nota">No tengo una foto de este punto.</p>';
+  el.innerHTML = `<strong>${esc(q.nombre)}</strong><p>${esc(o.d)}${donde}</p>${cuerpo}`;
+  el.hidden = false;
+  // Al lado del punto, sin salirse de la ventana ni taparlo
+  const r = vista.caja, w = el.offsetWidth, h = el.offsetHeight;
+  const der = r.right + 12 + w <= innerWidth - 8;
+  el.style.left = Math.max(8, der ? r.right + 12 : r.left - 12 - w) + 'px';
+  el.style.top = Math.max(8, Math.min(innerHeight - h - 8, r.top + r.height / 2 - h / 2)) + 'px';
+}
+function ponerVista(pin) {
+  clearTimeout(esperaVista);
+  if (!pin) { if (vista) { vista = null; pintarVista(); } return; }
+  vista = { ...pin.dataset, caja: pin.getBoundingClientRect() };
+  pintarVista();
+  // Una pausa corta, para no pedir a la wiki los puntos por los que solo pasas de largo
+  const q = juego.tareas[vista.pq];
+  if (fotosDelPunto(q, vista.pin, vista.pm).hay) esperaVista = setTimeout(() => pedirGuia(q), 200);
+}
+document.addEventListener('pointerover', ev => { if (ev.pointerType === 'mouse') ponerVista(ev.buttons ? null : ev.target.closest('.pin')); });
+document.addEventListener('focusin', ev => ponerVista(ev.target.matches('.pin:focus-visible') ? ev.target : null));
+for (const t of ['pointerdown', 'wheel', 'scroll']) document.addEventListener(t, () => ponerVista(null), { capture: true, passive: true });
+document.documentElement.addEventListener('pointerleave', () => ponerVista(null));
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape') ponerVista(null); });
+
+function bloqueGuia(q, primero = []) {
   const g = guias[paginaWiki(q)];
   if (!g || g.cargando) return '<p class="nota guia">Cargando fotos y guía…</p>';
   if (g.error) return `<p class="nota guia">No he podido leer la wiki. ${wiki(q)}</p>`;
   if (!g.texto.length && !g.fotos.length) return `<p class="nota guia">La wiki no tiene guía de esta misión. ${wiki(q)}</p>`;
+  // Las del punto pulsado van delante y marcadas
+  const fotos = [...primero, ...g.fotos.filter(f => !primero.includes(f))];
   return `<div class="guia">${g.texto.map(t => `<p>${esc(t)}</p>`).join('')}
-    ${g.fotos.length ? `<div class="fotos">${g.fotos.map(f => `<button data-foto="${esc(f.u)}" data-pie="${esc(f.t)}"><img src="${esc(f.mini)}" alt="" loading="lazy" referrerpolicy="no-referrer">${esc(f.t) || 'Ampliar'}</button>`).join('')}</div>` : ''}
+    ${fotos.length ? `<div class="fotos">${fotos.map(f => `<button${primero.includes(f) ? ' class="del-punto"' : ''} data-foto="${esc(f.u)}" data-pie="${esc(f.t)}"><img src="${esc(f.mini)}" alt="" loading="lazy" referrerpolicy="no-referrer">${esc(f.t) || 'Ampliar'}</button>`).join('')}</div>` : ''}
     <p class="nota" style="margin-top:8px">De la <a href="${esc(q.wikiLink)}" target="_blank" rel="noopener">wiki de Escape from Tarkov</a>, CC BY-NC-SA.</p></div>`;
 }
 function botonGuia(q) {

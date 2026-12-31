@@ -6,7 +6,7 @@ Proyecto de aficionado. No es oficial ni tiene relación con Battlestate Games.
 
 ## Qué hace
 
-- **Mapas:** cuántas misiones tienes en cada mapa y un plano con los puntos que te faltan, con fotos y guía de la wiki.
+- **Mapas:** cuántas misiones tienes en cada mapa y un plano con los puntos que te faltan. Pasa el ratón por un punto y sale la foto del sitio; púlsalo y tienes la guía de la wiki.
 - **Qué llevar:** en cada misión y en cada mapa, lo que tienes que meter en la raid: marcadores, objetos que hay que esconder, llaves y armas o ropa concretas.
 - **Quest lines:** las misiones de cada trader, con las hechas, las activas y las bloqueadas.
 - **Items:** qué objetos guardar para tus misiones, cuántos y si tienen que ser FIR.
@@ -38,9 +38,12 @@ Si Windows avisa de que el archivo viene de internet, es normal en algo descarga
 
 ### Para actualizarlo
 
+La web te avisa cuando hay una versión más reciente.
+
 1. Cierra la ventana negra.
 2. Descarga el ZIP nuevo y descomprímelo.
 3. Copia la carpeta `datos` de la versión vieja a la nueva. **Ahí están tus marcas.**
+
 ### Si no encuentra los logs
 
 La ventana negra te lo dirá. La carpeta `datos` aparece sola al abrir el programa por primera vez: crea dentro un archivo `ruta-logs.txt` con la ruta de la carpeta `Logs` del juego, por ejemplo:
@@ -61,7 +64,7 @@ Los logs dicen cuándo empiezas, completas o fallas una misión, pero no lo que 
 
 - **Qué lee:** los logs de Tarkov y la ruta donde Windows tiene apuntado que está instalado. No toca el juego, su memoria ni su conexión.
 - **Qué guarda:** tus marcas, un resumen de los logs con el ID de tu personaje y los datos descargados. Todo queda en la carpeta `datos` de tu PC. No la compartas.
-- **Qué consulta en internet:** tarkov.dev, GitHub y la wiki, para descargar misiones, planos, iconos, guías y fotos.
+- **Qué consulta en internet:** tarkov.dev, GitHub y la wiki, para descargar misiones, planos, iconos, guías y fotos, y para ver si hay una versión más reciente de este programa.
 - **Qué ven esas webs:** tu dirección IP, tu navegador y qué les pides, como cuando visitas cualquier página. Por lo que pides se podría suponer qué misiones llevas, pero no reciben tu nombre, tu personaje ni tus logs.
 - La web solo se abre en tu PC (`localhost`).
 
@@ -83,6 +86,6 @@ Escape from Tarkov y su contenido pertenecen a Battlestate Games.
 
 El código tiene licencia [MIT](LICENSE): puedes usarlo, modificarlo y compartir tu versión. Solo tienes que mantener el aviso de autor y la licencia.
 
-¿Has encontrado un fallo o tienes una idea? Abre un **Issue**. Si ya tienes el arreglo, manda un **Pull request**. No subas tu carpeta `datos`: lleva el ID de tu personaje.
+¿Has encontrado un fallo o tienes una idea? Pulsa **¿Algo está mal?** en la web o abre un **Issue** aquí. Si ya tienes el arreglo, manda un **Pull request**. No subas tu carpeta `datos`: lleva el ID de tu personaje.
 
 La licencia MIT cubre el código de este proyecto. Los datos, planos, fotos e iconos son de sus autores y tienen sus propias condiciones.

@@ -20,9 +20,12 @@ En corto: un programa pequeño en tu PC lee los logs del juego, los junta con lo
 | json.tarkov.dev | Las listas completas de misiones, objetos, mapas y traders de tu modo de juego | Si la copia guardada tiene más de 12 horas |
 | GitHub (tarkov-dev) | Cómo encajan los puntos en cada plano | Si la copia guardada tiene más de 24 horas |
 | tarkov.dev | El plano del mapa que miras y los iconos de los objetos que salen en pantalla | Al verlos en la web |
-| Wiki de Escape from Tarkov | La guía y las fotos de una misión | Al pulsar «Fotos y guía» |
+| Wiki de Escape from Tarkov | La guía y las fotos de una misión | Al pasar el ratón por un punto del mapa, pulsarlo o abrir «Fotos y guía» |
+| GitHub (este proyecto) | Qué versión es la más reciente | Como mucho una vez al día, al abrir la web |
 
 **Qué pueden ver esas webs:** lo mismo que si entraras en ellas, es decir, tu dirección IP, tu navegador y qué les pides. Por ejemplo, la wiki ve que alguien ha pedido la guía de Golden Swag, y por los iconos se podría suponer qué misiones llevas. No reciben tu nombre, tu personaje ni tus logs.
+
+El enlace «¿Algo está mal?» abre GitHub con un formulario a medio rellenar, que solo lleva tu versión del programa. No se publica nada hasta que tú lo envías.
 
 Si lo abres al día siguiente, la ventana negra vuelve a descargar cosas: así te llegan los cambios de los parches. Cada modo de juego tiene sus datos y se bajan la primera vez que entras en él.
 
@@ -74,6 +77,10 @@ Los logs **no** dicen qué objetivos llevas hechos ni qué tienes en el alijo. P
 
 De los objetivos que te faltan, según tarkov.dev. Unas pocas llaves estaban mal o faltaban y están corregidas a mano en `logica.js` con lo que dice la wiki. No sabe qué tienes en el alijo.
 
+## De dónde salen las fotos de cada punto
+
+Las fotos son de la wiki, que no dice a qué punto del mapa corresponde cada una. Las parejas están hechas a mano en `fotos.js`, a partir de los textos de las fotos. Si un objeto puede salir en varios sitios, se enseñan varias y pone «Es una de estas». De algunos puntos no hay foto.
+
 ## Cómo detecta que has empezado de cero
 
 Mira si, en menos de tres días, vuelves a empezar al menos cuatro misiones que ya tenías hechas y si son una buena parte (el 40 %) de las que empiezas. También cuenta como reinicio que cambie el personaje de ese modo. Todo lo anterior se ignora.
@@ -107,5 +114,7 @@ Si algún día borras los logs del juego, conserva `cache-logs.txt`: será lo ú
 | `servidor.ps1` | Busca y lee los logs, descarga los datos y guarda tus marcas |
 | `logica.js` | Decide qué misiones tienes, en qué mapa van, qué llevar y qué objetos guardar |
 | `mapas.js` | Los planos con sus puntos, las guías y las fotos |
+| `fotos.js` | Qué fotos de la wiki van con cada punto |
+| `version.js` | La fecha de esta versión. Hay que cambiarla en cada subida para que salte el aviso |
 | `index.html` | La web que ves |
 | `mapas-copia.json` | Copia de los datos de los mapas, por si falla la descarga |

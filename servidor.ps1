@@ -229,7 +229,7 @@ try {
       if ($req.UserHostName -ne "localhost:$Port") { Send-Text $res '{}' 'application/json' 403 }
       elseif ($req.HttpMethod -eq 'HEAD') { $res.StatusCode = 200 }
       elseif ($req.HttpMethod -eq 'GET' -and $p -eq '/') { Send-Bytes $res ([IO.File]::ReadAllBytes((Join-Path $root 'index.html'))) 'text/html; charset=utf-8' }
-      elseif ($req.HttpMethod -eq 'GET' -and $p -match '^/(logica|mapas)\.js$') { Send-Bytes $res ([IO.File]::ReadAllBytes((Join-Path $root ($Matches[1] + '.js')))) 'text/javascript; charset=utf-8' }
+      elseif ($req.HttpMethod -eq 'GET' -and $p -match '^/(logica|mapas|fotos|version)\.js$') { Send-Bytes $res ([IO.File]::ReadAllBytes((Join-Path $root ($Matches[1] + '.js')))) 'text/javascript; charset=utf-8' }
       elseif ($req.HttpMethod -eq 'GET' -and $p -eq '/api/mapas') { Send-Bytes $res (Get-MapData) 'application/json; charset=utf-8' }
       elseif ($req.HttpMethod -eq 'GET' -and $p -eq '/api/ping') { Send-Text $res 'tarkov-misiones' 'text/plain' }
       elseif ($req.HttpMethod -eq 'GET' -and $p -eq '/api/estado') { Send-Text $res (Get-StateJson $req.QueryString['rev']) }
