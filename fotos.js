@@ -2,6 +2,9 @@
 // Clave: id del objetivo, o id@Mapa si cambia segun el mapa. Valor: nombres de archivo de la wiki.
 // Si empieza por "?", el punto es una de esas fotos, pero no se sabe cual.
 const FOTOS_PUNTO = {
+  // Easy Money - Part 1 (PvP y temporada, y PvE)
+  '6606b709f7ce34bb26221cab': ["?", "EasyMoneyPart1CustomsBeds1.png", "EasyMoneyPart1CustomsBeds2.png"],
+  '6834145ebc1f443d7603c8ab': ["?", "EasyMoneyPart1CustomsBeds1.png", "EasyMoneyPart1CustomsBeds2.png"],
   // Saving the Mole
   '6575a64d3fc09bdfb38b713d': ["Scientist's Office.png"],
   '6575a62a62028c6d5cb43cb7': ["Terragroup Scientist.png"],

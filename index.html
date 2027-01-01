@@ -282,6 +282,7 @@ async function cargarJuego(modo) {
   if (cacheJuego[api]) return cacheJuego[api];
   const [t, te, en, me, tr, it, ie] = await Promise.all(['tasks', 'tasks_es', 'tasks_en', 'maps_es', 'traders_es', 'items_es', 'items_en'].map(n => pedir(`/api/datos/${api}/${n}`)));
   const tareas = t.data.tasks, tx = te.data;
+  for (const q of MISIONES_QUE_FALTAN[api] || []) tareas[q.id] ||= q;
   const nombreQi = id => en.data[id + ' Name'] || tx[id + ' Name'] || 'Objeto de misión';
   const nombreMapa = id => (me.data[id + ' Name'] || '').replace(' Nocturna', '');
   const g = {
@@ -417,7 +418,7 @@ function verMapas() {
       ${lista.length ? `<p><button class="enlace" data-todas>${lista.some(abierta) ? 'Plegar todas' : 'Desplegar todas'}</button></p>` : ''}
       ${lista.map(q => tarjeta(q, ui.sel, numeros[q.id])).join('') || `<p class="vacio">No tienes misiones activas aquí${ui.trader || ui.kappa ? ' con estos filtros' : ''}. Si falta alguna, búscala en Quest lines y márcala como activa.</p>`}
       <p><button class="enlace" data-falta>Falta una misión</button></p>
-      ${ui.sel === '*todas' && raras ? `<p class="nota">Además has empezado ${raras} que tarkov.dev no reconoce. Suelen ser diarias o de evento y no puedo decirte su mapa.</p>` : ''}
+      ${ui.sel === '*todas' && raras ? `<p class="nota">Además has empezado ${raras} sin identificar: no están en tarkov.dev ni apuntadas aquí. Pueden ser diarias, de evento o nuevas de temporada. Míralas en el juego.</p>` : ''}
     </section>`;
 }
 

@@ -90,13 +90,22 @@ const COMBATE = new Set(['shoot', 'extract', 'visit', 'mark', 'plantItem', 'plan
 const OBJETOS = new Set(['findItem', 'giveItem', 'sellItem']);
 const LIBRES = new Set(['shoot', 'extract', 'experience', 'useItem']);
 
+// Mapa de misiones que tarkov.dev deja sin él, mirado en la wiki el 1-1-2027. Clave: enlace de la wiki
+const MAPA_QUE_FALTA = { A_Healthy_Alternative: '55f2d3fd4bdc2d5f408b4567' }; // Factory
+
 // Dónde se hace un objetivo -> { cat: 'mapa'|'cualquiera'|'objetos'|'sinraid'|'entrega'|'sindatos', mapas }
 function ubicar(o, tarea, nombreMapa, listaMapas, texto) {
   const ids = [...(o.maps || []).map(m => m && m.id || m)];
   for (const k of ['zones', 'possibleLocations']) for (const z of o[k] || []) if (z && z.map) ids.push(z.map.id || z.map);
   let mapas = [...new Set(ids.map(nombreMapa).filter(Boolean))];
   if (mapas.length) return { cat: 'mapa', mapas };
-  if (o.type === 'giveQuestItem') return { cat: 'entrega', mapas };
+  if (o.type === 'giveQuestItem') {
+    // A algunas les falta en tarkov.dev el paso de recogerlo: sin esto, una misión de Woods salía en "Sin raid"
+    const qi = x => x.questItem && (x.questItem.id || x.questItem);
+    if (tarea.objectives.some(x => x.type === 'findQuestItem' && qi(x) === qi(o))) return { cat: 'entrega', mapas };
+    const id = tarea.map || MAPA_QUE_FALTA[(tarea.wikiLink || '').split('/wiki/')[1]], m = id && nombreMapa(id.id || id);
+    return m ? { cat: 'mapa', mapas: [m] } : { cat: 'sindatos', mapas };
+  }
   if (OBJETOS.has(o.type)) return { cat: 'objetos', mapas };
   if (COMBATE.has(o.type)) {
     if (tarea.map && nombreMapa(tarea.map)) return { cat: 'mapa', mapas: [nombreMapa(tarea.map)] };
@@ -107,6 +116,64 @@ function ubicar(o, tarea, nombreMapa, listaMapas, texto) {
     return { cat: LIBRES.has(o.type) ? 'cualquiera' : 'sindatos', mapas };
   }
   return { cat: 'sinraid', mapas };
+}
+
+// Misiones que el juego da y tarkov.dev todavía no trae en ese modo. Si algún día las añade, manda lo suyo.
+// Easy Money - Part 1 de temporada (vista el 30-12-2026): se reconoce por Skier y los tres carteles que entrega.
+// Los puntos y el objetivo son los de la misma misión en PvP.
+const MISIONES_QUE_FALTAN = {
+  'pvp-season': [{
+    id: '6a5e9a5e11ef8ccb6404a18b', name: 'Easy Money - Part 1', trader: '58330581ace78e27b8b10cee', map: '56f40101d2720b2a4d8b45d6',
+    wikiLink: 'https://escapefromtarkov.fandom.com/wiki/Easy_Money_-_Part_1',
+    minPlayerLevel: 10, factionName: 'Any', kappaRequired: false, restartable: false, taskRequirements: [],
+    objectives: [{
+      id: '6606b709f7ce34bb26221cab', type: 'plantItem', count: 1, optional: false, foundInRaid: false, items: ['675a0288c3102563bd01c9c3'],
+      description: 'Coloca el Póster de Bison VS Undertaker en el alojamiento de la base Scav en Customs',
+      maps: ['56f40101d2720b2a4d8b45d6'],
+      zones: [[203.19, 1.98, -116.58], [206.75, 2.05, -120.2], [192.34, 2.17, -103.75], [187.22, 2.17, -101.97], [206.88, 1.98, -124.64]]
+        .map(([x, y, z]) => ({ map: '56f40101d2720b2a4d8b45d6', position: { x, y, z } })),
+    }],
+  }, ...misionesUntar()],
+};
+
+// Temporada 2 (UNTAR Control) y su cadena de invierno, vistas el 1-1-2027. El log no da el nombre: se dedujo por
+// trader, orden y recompensas, y lo que piden sale de la wiki y de otras guías, no del juego.
+// Si un objetivo acepta muchos objetos distintos se dice en el texto y "items" va vacío.
+function misionesUntar() {
+  const PK = '5935c25fb3acc3127c3d8cd9', PRAPOR = '54cb50c76803fa8b248b4571', THERAPIST = '54cb57776803fa99248b456e', RAGMAN = '5ac3b934156ae10c4430e83c', JAEGER = '5c0647fdd443bc2504c2d371';
+  const CUSTOMS = '56f40101d2720b2a4d8b45d6', INTERCHANGE = '5714dbc024597771384a510d';
+  const PAZ = '6b13e179f59dfc4a9f698e8d', INDESEABLES = '6b29706ff23873d6d60fadc4';
+  const m = (id, name, trader, previa, pagina, objetivos) => ({
+    id, name, trader, wikiLink: pagina ? 'https://escapefromtarkov.fandom.com/wiki/' + pagina : '',
+    minPlayerLevel: 0, factionName: 'Any', kappaRequired: false, restartable: false,
+    taskRequirements: previa ? [{ task: previa, status: ['complete'] }] : [],
+    objectives: objetivos.map(([type, description, count, mas], i) => ({ id: `${id}-${i + 1}`, type, description, count, optional: false, foundInRaid: false, items: [], maps: [], ...mas })),
+  });
+  return [
+    m(PAZ, 'Peace Begins with Me', PK, '', 'Peace_Begins_with_Me', [
+      ['shoot', 'Elimina Scavs en Ground Zero, Interchange, Streets of Tarkov, Customs, Woods, Shoreline o Lighthouse, sin atacar a soldados UNTAR', 5]]),
+    m('6b13ebdbf644adbfe16e57c1', 'Lay the Cable', PK, PAZ, 'Lay_the_Cable', [
+      ['plantItem', 'Esconde objetos de energía (pilas, baterías…) en los puestos de la ONU de Customs, sin atacar a soldados UNTAR', 2, { maps: [CUSTOMS] }],
+      ['plantItem', 'Esconde objetos de energía (pilas, baterías…) en los puestos de la ONU de Interchange, sin atacar a soldados UNTAR', 2, { maps: [INTERCHANGE] }]]),
+    // La menos segura: se la reconoce solo por ser de Peacekeeper y empezar con el personaje
+    m('6b082d8218435408c90b9684', 'Reshaping the Market', PK, '', 'Reshaping_the_Market', [
+      ['giveItem', 'Misión comunitaria: entrega bidones de combustible llenos', 1]]),
+    m(INDESEABLES, 'Undesirable Elements', PK, PAZ, 'Undesirable_Elements', [
+      ['shoot', 'Elimina Scavs con armas de calibre 5.56x45', 30]]),
+    m('6b2a19f833ebb1d9dee77c13', 'A Package for Good People', PK, INDESEABLES, 'A_Package_for_Good_People', [
+      ['giveItem', 'Entrega un HK G36 con mira Walther MRS, empuñadura Magpul RVG negra, adaptador Hybrid 46 Direct Thread y silenciador Hybrid 46', 1, { items: ['623063e994fc3f7b302a9696'] }],
+      ['giveItem', 'Entrega el casco UNTAR', 1, { items: ['5aa7d03ae5b5b00016327db5'] }],
+      ['giveItem', 'Entrega el chaleco MF-UNTAR', 1, { items: ['5ab8e4ed86f7742d8e50c7fa'] }]]),
+    m('6b2a19f833ebb1d9dee77c1b', 'Supply Disruptions', PRAPOR, INDESEABLES, 'Supply_Disruptions', [
+      ['giveItem', 'Entrega cajas de munición de 5.45x39, 7.62x39 o 7.62x54R', 5]]),
+    m('6b2a19f833ebb1d9dee77c22', 'Empty Shelves', THERAPIST, INDESEABLES, 'Empty_Shelves', [
+      ['giveItem', 'Entrega medicinas o suministros médicos. No valen los estimulantes', 10, { foundInRaid: true }]]),
+    // Hay otra "Shortage", de Therapist
+    m('6b2a19f833ebb1d9dee77c29', 'Shortage (invierno)', RAGMAN, INDESEABLES, '', [
+      ['giveItem', 'Entrega mochilas de cualquier tipo', 7, { foundInRaid: true }]]),
+    m('6b2a19f833ebb1d9dee77c30', 'Winter Stockpile', JAEGER, INDESEABLES, 'Winter_Stockpile', [
+      ['giveItem', 'Entrega latas de comida', 5, { foundInRaid: true }]]),
+  ];
 }
 
 // ---- Items a guardar ----

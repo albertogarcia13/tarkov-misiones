@@ -81,6 +81,10 @@ De los objetivos que te faltan, según tarkov.dev. Unas pocas llaves estaban mal
 
 Las fotos son de la wiki, que no dice a qué punto del mapa corresponde cada una. Las parejas están hechas a mano en `fotos.js`, a partir de los textos de las fotos. Si un objeto puede salir en varios sitios, se enseñan varias y pone «Es una de estas». De algunos puntos no hay foto.
 
+## Misiones que faltan en tarkov.dev
+
+Si el juego te da una misión que tarkov.dev no tiene en ese modo, no se puede situar en el mapa. En «Todas las activas» se dice cuántas hay así. Cuando se averigua cuál es, se añade a mano en `logica.js`, como Easy Money - Part 1 y las de UNTAR Control de temporada. El log no trae el nombre: se deduce por el trader, el orden y las recompensas.
+
 ## Cómo detecta que has empezado de cero
 
 Mira si, en menos de tres días, vuelves a empezar al menos cuatro misiones que ya tenías hechas y si son una buena parte (el 40 %) de las que empiezas. También cuenta como reinicio que cambie el personaje de ese modo. Todo lo anterior se ignora.
