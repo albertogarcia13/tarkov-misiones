@@ -133,6 +133,15 @@ const MISIONES_QUE_FALTAN = {
       zones: [[203.19, 1.98, -116.58], [206.75, 2.05, -120.2], [192.34, 2.17, -103.75], [187.22, 2.17, -101.97], [206.88, 1.98, -124.64]]
         .map(([x, y, z]) => ({ map: '56f40101d2720b2a4d8b45d6', position: { x, y, z } })),
     }],
+  }, {
+    // De Jaeger, vista el 1-1-2027: era la única suya activa que no estaba en tarkov.dev. Objetivos de la wiki, que no da coordenadas
+    id: '6afff81825e7cd0e1237ebb5', name: 'The Guiding Hand - Failed Retreat', trader: '5c0647fdd443bc2504c2d371', map: '5704e5fad2720bc05b8b4567',
+    wikiLink: 'https://escapefromtarkov.fandom.com/wiki/The_Guiding_Hand_-_Failed_Retreat',
+    minPlayerLevel: 0, factionName: 'Any', kappaRequired: false, restartable: false, taskRequirements: [],
+    objectives: ['la zona de tránsito a Woods', 'el primer barracón de la guardia', 'el segundo barracón de la guardia'].map((sitio, i) => ({
+      id: '6afff81825e7cd0e1237ebb5-' + (i + 1), type: 'visit', count: 1, optional: false, description: `Investiga ${sitio} en Reserve`,
+      maps: ['5704e5fad2720bc05b8b4567'],
+    })),
   }, ...misionesUntar()],
 };
 
